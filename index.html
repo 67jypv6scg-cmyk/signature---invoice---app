@@ -459,6 +459,26 @@ input::placeholder,textarea::placeholder{color:#D3BCD5}
 .set-jump a:hover{border-color:var(--edge);background:var(--accent-soft)}
 @media (min-width:700px){.set-jump{flex-wrap:wrap;margin:0 0 16px;padding:0}}
 .card[id^="set-"]{scroll-margin-top:12px}
+/* light paper for quote and invoice pages: the ribbon, tabs and background stay dark */
+body.paper .wrap{--panel:#F7F0E8;--surface:#FFFFFF;--bg:#EFE5DC;--fg:#3A1E3A;--muted:#6A5069;--line:rgba(78,45,78,.2);--edge:#B89AC4;
+  --accent:#6B4C8C;--accent-ink:#FFFFFF;--accent-soft:rgba(107,76,140,.1);--ok:#6B4C8C;--warn:#B4470F;--warn-soft:rgba(201,74,10,.1);--bad:#A3242B;--bad-soft:rgba(163,36,43,.1);--info:#6B4C8C;--info-soft:rgba(107,76,140,.1);
+  color:var(--fg);color-scheme:light}
+body.paper nav.tabs button[aria-current="page"]{background:#F7F0E8;color:#3A1E3A}
+body.paper .card,body.paper .stat,body.paper .cp-keep,body.paper .leave-box{background:#FFFFFF;border-color:rgba(78,45,78,.18);box-shadow:0 1px 3px rgba(58,30,58,.06)}
+body.paper input,body.paper select,body.paper textarea{background:#FFFFFF;border-color:#B89AC4;color:#3A1E3A}
+body.paper input::placeholder,body.paper textarea::placeholder{color:#9A8399}
+body.paper .item,body.paper .totals{background:#FBF7F2;border-color:rgba(78,45,78,.16)}
+body.paper .totals .big{border-top-color:#3A1E3A}
+body.paper .dhero{background:linear-gradient(135deg,#EFE3F2,#FBF7F2);border-color:#B89AC4}
+body.paper .seg.subtabs button[aria-selected="true"]{background:#EADCEF}
+body.paper .status{color:#3A1E3A}
+body.paper .st-sent,body.paper .st-awaiting,body.paper .st-overdue,body.paper .st-declined,body.paper .st-paid,body.paper .st-accepted,body.paper .st-invoiced{color:#F5E9DC}
+body.paper .st-retention,body.paper .st-review{color:#FFFFFF}
+body.paper .st-draft{border-color:#3A1E3A}
+body.paper .st-part{border-color:#6B4C8C}
+body.paper .actionbar{background:#F7F0E8;border-top-color:#B89AC4}
+body.paper .info{border:1px solid rgba(107,76,140,.25)}
+body.paper .sheet-frame{box-shadow:0 2px 14px rgba(58,30,58,.18)}
 </style>
 </head>
 <body>
@@ -531,7 +551,7 @@ let sb=null, user=null, downloads=true, assets=true, sampler=null, mode="loading
 // the admin role is South-Africa-only: it never sees the UK side or business/banking settings
 const restricted = () => role !== "owner";
 let tab="home", screen="home", params={}, stack=[];
-let ui = {invFilter:"all", quoteFilter:"all", cliSort:"recent", q:"", expQ:"", taxYear:null, region:"ZA"};
+let ui = {invFilter:"all", quoteFilter:"all", cliSort:"recent", q:"", expQ:"", taxYear:null, region:"ZA", paper:(()=>{ try{ return localStorage.getItem("sig-paper")==="1"; }catch(e){ return false; } })()};
 let draft=null, clientDraft=null, expDraft=null, settingsDraft=null;
 
 /* ================= helpers ================= */
@@ -839,6 +859,8 @@ function render(){
   document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===tab?"page":"false"));
   document.querySelector(".fab")?.remove();
   document.body.classList.toggle("uk-mode", ui.region==="UK" && !restricted());
+  // light paper: only the quote/invoice pages, the ribbon and background stay dark
+  document.body.classList.toggle("paper", screen==="doc" && !!ui.paper);
   (SCREENS[screen]||SCREENS.home)(app);
 }
 function onGlobalClick(e){
@@ -1086,7 +1108,7 @@ function openDoc(id){ draft={id,...JSON.parse(JSON.stringify(S.invoices[id]))}; 
 
 function docHead(d,v){
   const word=d.type==="quote"?"Quote":"Invoice", t=totals(d), isQ=d.type==="quote";
-  return `<div class="top">${backBtn()}<button class="btn small primary" id="save">Save</button></div>
+  return `<div class="top">${backBtn()}<div class="btns"><button class="btn small" id="paperTog" aria-pressed="${!!ui.paper}" title="Switch between a light and a dark page">${ui.paper?"☾ Dark":"☀ Light"}</button><button class="btn small primary" id="save">Save</button></div></div>
   <div class="dhero">
     <div class="dh-main">
       <span class="dh-kind">${d.isNew?"New "+word.toLowerCase():word}</span>
@@ -1102,6 +1124,7 @@ function docHead(d,v){
 }
 function bindDocHead(app){
   $("#save").onclick=()=>saveDoc(true);
+  $("#paperTog").onclick=()=>{ ui.paper=!ui.paper; try{ localStorage.setItem("sig-paper",ui.paper?"1":"0"); }catch(e){} rerenderKeep(); if(params.view==="preview") fitSheet(); };
   app.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{ params={...params,view:b.dataset.view}; render(); scrollTo(0,0); });
 }
 function renderDoc(app){
