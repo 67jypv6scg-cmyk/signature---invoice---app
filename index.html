@@ -479,6 +479,44 @@ body.paper .st-part{border-color:#6B4C8C}
 body.paper .actionbar{background:#F7F0E8;border-top-color:#B89AC4}
 body.paper .info{border:1px solid rgba(107,76,140,.25)}
 body.paper .sheet-frame{box-shadow:0 2px 14px rgba(58,30,58,.18)}
+/* ================= stage 4: South African client documents (A4, black and white) ================= */
+.sheet.za{width:794px;min-height:1123px;padding:56px 60px 48px;color:#111;font-family:"Noto Serif",Georgia,serif;font-weight:400;font-size:13.5px;line-height:1.55}
+.za-head{display:flex;justify-content:space-between;align-items:center;gap:20px}
+.za-brand{display:flex;align-items:center;gap:16px}
+.za-icon{width:58px;height:58px;border-radius:13px;display:block}
+.za-wm{width:220px;height:auto;display:block}
+.za-title{text-align:right}
+.za-word{font-family:"Cinzel",serif;font-weight:700;font-size:34px;letter-spacing:.2em;text-transform:uppercase;line-height:1;margin-right:-.2em}
+.za-no{font-family:"Cinzel",serif;font-weight:600;font-size:13px;letter-spacing:.12em;margin-top:10px;color:#333}
+.za-rule{height:0;border-top:2px solid #111;margin:26px 0 0;position:relative}
+.za-rule::after{content:"";position:absolute;left:0;right:0;top:3px;border-top:1px solid #111}
+.za-info{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:28px;padding:26px 0 30px}
+.za-k{font-family:"Cinzel",serif;font-weight:600;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#555;margin-bottom:8px}
+.za-name{font-size:17px;font-weight:700;margin-bottom:4px;color:#111}
+.za-kv{display:flex;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums}
+.za-kv span:first-child{color:#555}
+.za-amtbox{border:1px solid #111;padding:14px 16px;text-align:right;align-self:start}
+.za-big{font-size:26px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+.za-dep{font-size:12px;color:#333;margin-top:6px}
+.za-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.za-table th{font-family:"Cinzel",serif;font-weight:600;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#111;text-align:left;padding:10px 0;border-top:1px solid #111;border-bottom:1px solid #111}
+.za-table td{padding:11px 0;vertical-align:top;white-space:pre-line;border-bottom:1px solid #d4d4d4}
+.za-table td+td,.za-table th+th{padding-left:14px}
+.za-table .r{text-align:right;white-space:nowrap}
+.za-table .c-rate{width:110px}.za-table .c-qty{width:54px}.za-table .c-amt{width:120px}
+.za-table tr.za-disc td{font-style:italic;color:#444;padding-top:0}
+.za-foot{display:flex;justify-content:flex-end;padding-top:16px}
+.za-tot{width:330px;font-variant-numeric:tabular-nums}
+.za-tot .tr{display:flex;justify-content:space-between;gap:12px;padding:4px 0}
+.za-tot .tr span:first-child{color:#444}
+.za-tot .strong{font-weight:700;border-top:1px solid #111;margin-top:4px;padding-top:8px}
+.za-tot .strong span:first-child{color:#111}
+.za-tot .due{margin-top:8px;padding:10px 0;border-top:2px solid #111;border-bottom:2px solid #111;font-size:18px;font-weight:700}
+.za-tot .due span:first-child{font-family:"Cinzel",serif;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#111;align-self:center}
+.za-notes{margin-top:34px;font-size:12.5px;color:#222}
+.za-thanks{margin-top:40px;text-align:center;font-family:"Great Vibes",cursive;font-size:30px;line-height:1.2;color:#111}
+.za-contact{margin-top:18px;padding-top:12px;border-top:1px solid #111;text-align:center;font-size:11.5px;color:#333}
+.za-co{font-family:"Cinzel",serif;font-weight:600;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#111;margin-bottom:3px}
 </style>
 </head>
 <body>
@@ -509,7 +547,9 @@ const DEFAULT_SETTINGS = {
   invPrefix:"INV", quotePrefix:"QUO", currency:"ZAR", vatOn:false, vatRate:15, dueDays:0, quoteDays:30, depositOn:true, depositPct:20,
   quarters:"standard", brandColor:"#00695c", logo:"/logo.png",
   notes:"Please note this estimate is labour only\nMaterials are for the clients account\nA 20% deposit will be required prior to commencement of works\nPayment for work completed is to be paid each Friday with the final balance due on completion of scheduled works\n\nTwo coats will be applied to all surfaces\nDecorating sheets and polythene sheets will be used to protect surfaces and furniture\nOnly trade quality paint will be used",
-  thanks:"Thanks for your business!"
+  thanks:"Thanks for your business!",
+  // contact line on South African quotes and invoices (never the UK address or bank)
+  saPhone:"083 688 6649", saEmail:"", saWeb:"www.signaturedecorating.co.uk", saInsta:"@signature_bespokedecorating", saArea:"George · Garden Route"
 };
 // HMRC self-employment expense categories (names follow the MTD quarterly update)
 const CATS = [
@@ -1421,6 +1461,51 @@ async function saveDoc(leave,quiet){
 /* ================= PDF ================= */
 const PHONE_ICON='<svg viewBox="0 0 9 12" fill="none" stroke="#333" stroke-width="1"><rect x="1" y=".5" width="7" height="11" rx="1.2"/><path d="M3.5 9.5h2"/></svg>';
 function sheetHTML(inv){
+  if((inv.currency||"GBP")==="ZAR") return sheetZA(inv);
+  return sheetUK(inv);
+}
+/* South African client documents: A4, black and white, Cinzel headings, script logo with the small swirl icon */
+function sheetZA(inv){
+  const st=S.settings, t=totals(inv), isQ=inv.type==="quote", c=inv.client||{};
+  const items=(inv.items||[]).filter(i=>i.desc||+i.rate);
+  const big = isQ ? t.total : t.open;
+  const contact=[st.saPhone,st.saEmail,st.saWeb,st.saInsta].filter(Boolean).map(esc);
+  const depAsk = t.deposit>0 && (isQ || !t.depositPaid);
+  return `<div class="sheet za" data-page="a4">
+    <div class="za-head brk">
+      <div class="za-brand"><img class="za-icon" src="/icon-ui.png" alt=""><img class="za-wm" src="/wordmark-black.png" alt="Signature Bespoke Decorating"></div>
+      <div class="za-title"><div class="za-word">${isQ?"Quote":"Invoice"}</div><div class="za-no">No. ${esc(inv.number)}</div></div>
+    </div>
+    <div class="za-rule"></div>
+    <div class="za-info brk">
+      <div><div class="za-k">${isQ?"Prepared for":"Billed to"}</div><div class="za-name">${esc(c.name)}</div>
+        ${(c.address||"").split("\n").filter(Boolean).map(l=>`<div>${esc(l)}</div>`).join("")}
+        ${c.phone?`<div>${esc(c.phone)}</div>`:""}${c.email?`<div>${esc(c.email)}</div>`:""}</div>
+      <div><div class="za-k">Details</div>
+        <div class="za-kv"><span>Date</span><span>${ukDate(inv.date)}</span></div>
+        ${inv.due?`<div class="za-kv"><span>${isQ?"Valid until":"Due date"}</span><span>${ukDate(inv.due)}</span></div>`:""}
+        ${inv.po?`<div class="za-kv"><span>Your reference</span><span>${esc(inv.po)}</span></div>`:""}</div>
+      <div class="za-amtbox"><div class="za-k">${isQ?"Quote total":"Balance due"}</div><div class="za-big">${money(big)}</div>
+        ${depAsk?`<div class="za-dep">${isQ?"Deposit to book":"Deposit due"}: ${money(isQ?t.deposit:t.depositDue)}${t.depLocked?"":` (${esc(t.depPct)}%)`}</div>`:""}</div>
+    </div>
+    <table class="za-table"><thead><tr><th>Description</th><th class="r c-rate">Rate</th><th class="r c-qty">Qty</th><th class="r c-amt">Amount</th></tr></thead>
+      <tbody>${items.map(i=>`<tr class="brk"><td>${esc(i.desc)}</td><td class="r">${money(i.rate)}</td><td class="r">${esc(i.qty)}</td><td class="r">${money(lineGross(i))}</td></tr>${lineDisc(i)>0?`<tr class="brk za-disc"><td>Less discount${i.discountNote?`: ${esc(i.discountNote)}`:""}</td><td></td><td></td><td class="r">−${money(lineDisc(i))}</td></tr>`:""}`).join("")}</tbody></table>
+    <div class="za-foot brk">
+      <div class="za-tot">
+        <div class="tr"><span>Subtotal</span><span>${money(t.sub)}</span></div>
+        ${inv.vatOn?`<div class="tr"><span>VAT (${esc(inv.vatRate)}%)</span><span>${money(t.vat)}</span></div>`:""}
+        <div class="tr strong"><span>Total</span><span>${money(t.total)}</span></div>
+        ${t.deposit>0?`<div class="tr"><span>${esc(t.depLabel)}${!isQ&&t.depositPaid?" · paid":""}</span><span>${money(t.deposit)}</span></div>`:""}
+        ${!isQ&&t.paid?`<div class="tr"><span>Payments received</span><span>−${money(t.paid)}</span></div>`:""}
+        <div class="tr due"><span>${isQ?"Quote total":"Balance due"}</span><span>${money(big)}</span></div>
+      </div>
+    </div>
+    ${inv.notes?`<div class="za-notes"><div class="za-k brk">${isQ?"Notes &amp; terms":"Notes"}</div>${inv.notes.split("\n").map(l=>`<div class="brk">${esc(l)||"&nbsp;"}</div>`).join("")}</div>`:""}
+    <div class="za-thanks brk">Thank you for your custom.</div>
+    <div class="za-contact brk"><div class="za-co">Signature Bespoke Decorating${st.saArea?` · ${esc(st.saArea)}`:""}</div>${contact.length?`<div>${contact.join(" &nbsp;·&nbsp; ")}</div>`:""}</div>
+  </div>`;
+}
+function sheetUK(inv){
   const st=S.settings, t=totals(inv), isQ=inv.type==="quote", title=isQ?"QUOTE":"INVOICE";
   const words=(st.bizName||"").split(" ");
   const logo=st.logo?`<img src="${st.logo}" alt="">`:`<div class="fallback"><div class="script">${esc(words[0])}</div><div class="tag">${esc(words.slice(1).join(" ").toUpperCase())}</div></div>`;
@@ -1559,7 +1644,7 @@ function renderHistory(app){
   <div class="card"><div class="hist">${ev.length?ev.map(e=>`<div><span class="dot ${e.kind}"></span><span>${esc(e.text)}</span><span class="sub">${when(e.at)}</span></div>`).join(""):`<p class="sub" style="margin:0">Nothing yet. Saving, sending and payments are logged here.</p>`}</div></div>`;
   bindDocHead(app);
 }
-function fitSheet(){ const f=$("#frame"); if(!f) return; const s=f.querySelector(".sheet"); const par=f.parentElement, cs=getComputedStyle(par), w=Math.min(816,par.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)), k=w/816; s.style.transform=`scale(${k})`; f.style.width=w+"px"; f.style.height=(s.offsetHeight*k)+"px"; }
+function fitSheet(){ const f=$("#frame"); if(!f) return; const s=f.querySelector(".sheet"); const par=f.parentElement, cs=getComputedStyle(par), SW=s.offsetWidth||816, w=Math.min(SW,par.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)), k=w/SW; s.style.transform=`scale(${k})`; f.style.width=w+"px"; f.style.height=(s.offsetHeight*k)+"px"; }
 addEventListener("resize",()=>{ if(screen==="doc"&&params.view==="preview") fitSheet(); });
 async function saveFile(filename,data){
   try{
@@ -1584,15 +1669,15 @@ async function makePdf(inv,btn,share=false,shareExtra=null){
   CUR = inv.currency||CUR; // print the document in its own currency
   try{
     const host=$("#pdfHost"); host.innerHTML=sheetHTML(inv);
-    try{ await document.fonts.load('500 14px "Inter"'); await document.fonts.load('600 18px "Inter"'); await document.fonts.ready; }catch(e){}
-    const sheet=host.firstElementChild;
+    try{ await Promise.all(['500 14px "Inter"','600 18px "Inter"','600 14px "Cinzel"','700 30px "Cinzel"','400 14px "Noto Serif"','700 14px "Noto Serif"','30px "Great Vibes"'].map(f=>document.fonts.load(f))); await document.fonts.ready; }catch(e){}
+    const sheet=host.firstElementChild, a4=sheet.dataset.page==="a4", SW=a4?794:816;
     await Promise.all([...sheet.querySelectorAll("img")].map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r;})));
     const top=sheet.getBoundingClientRect().top;
     const breaks=[...sheet.querySelectorAll(".brk")].map(el=>Math.ceil(el.getBoundingClientRect().bottom-top));
-    const SC=2, PH=1056, M=40, H=sheet.scrollHeight;
+    const SC=2, PH=a4?1123:1056, M=40, H=sheet.scrollHeight;
     const canvas=await html2canvas(sheet,{scale:SC,backgroundColor:"#ffffff",logging:false});
-    const pdf=new jspdf.jsPDF({unit:"pt",format:"letter",compress:true});
-    const pw=pdf.internal.pageSize.getWidth(), k=pw/816;
+    const pdf=new jspdf.jsPDF({unit:"pt",format:a4?"a4":"letter",compress:true});
+    const pw=pdf.internal.pageSize.getWidth(), k=pw/SW;
     // trim empty space at the bottom so a short invoice stays on one page
     const contentEnd=Math.max(...breaks);
     let start=0, page=0;
@@ -2063,7 +2148,7 @@ function renderSettings(app){
   <div class="top">${backBtn("Money")}<button class="btn small primary" id="save">Save</button></div>
   <h1 style="margin-bottom:4px">Business details</h1>
   <p class="sub" style="margin:0 0 14px">What goes on your quotes and invoices. Only your login can see this page.</p>
-  <nav class="set-jump" aria-label="Sections">${[["biz","Business"],["logo","Logo"],["bank","UK bank"],["num","Numbering"],["tax","Tax"],["dep","Deposit"],["terms","Terms"]].map(([k,l])=>`<a href="#set-${k}">${l}</a>`).join("")}</nav>
+  <nav class="set-jump" aria-label="Sections">${[["biz","Business"],["sa","SA documents"],["logo","Logo"],["bank","UK bank"],["num","Numbering"],["tax","Tax"],["dep","Deposit"],["terms","Terms"]].map(([k,l])=>`<a href="#set-${k}">${l}</a>`).join("")}</nav>
   <div class="card" id="set-biz"><h2>Business</h2>
     ${f("bizName","Business name")}${f("owner","Your name")}
     <label class="field"><span class="label">Address</span><textarea id="s-address" data-s="address" rows="3">${esc(s.address)}</textarea></label>
@@ -2073,6 +2158,11 @@ function renderSettings(app){
     <div>${s.logo?`<img class="logo-preview" src="${s.logo}" alt="Your logo">`:`<span class="sub">No logo uploaded, so your business name is written in script.</span>`}</div>
     <div class="btns"><label class="btn small" for="s-logo">Upload logo</label><input id="s-logo" type="file" accept="image/png,image/jpeg,image/webp" hidden>${s.logo?`<button class="btn small" id="rmlogo">Remove logo</button>`:""}</div>
     <label class="field" style="max-width:160px"><span class="label">Top bar colour</span><input id="s-brandColor" data-s="brandColor" type="color" value="${esc(s.brandColor)}" style="height:42px;padding:4px"></label>
+  </div>
+  <div class="card" id="set-sa"><h2>South African documents</h2>
+    <p class="sub" style="margin:0">The contact line at the foot of South African quotes and invoices. Leave a box empty to leave it off.</p>
+    <div class="grid2 stack">${f("saPhone","Phone",'type="tel"')}${f("saEmail","Email",'type="email"')}${f("saWeb","Website")}${f("saInsta","Instagram")}</div>
+    ${f("saArea","Area line")}
   </div>
   <div class="card" id="set-bank"><h2>UK bank details</h2>
     <p class="sub" style="margin:0">Only printed on UK archive invoices. They never appear on South African quotes or invoices.</p>
