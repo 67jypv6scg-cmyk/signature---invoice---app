@@ -329,6 +329,67 @@ body.login-mode .wrap{background:none;border:0;padding:0 0 40px}
 .login #lg-forgot{border:0;background:none;text-decoration:underline;text-underline-offset:3px;justify-self:center;min-height:0}
 .login .err{color:var(--bad)}
 .login .btn{justify-content:center}
+/* ================= Signature redesign (stage 2: list pages) ================= */
+.listbar{display:grid;gap:10px;margin-bottom:14px}
+.listbar .pills,.listbar .search{margin:0}
+@media (min-width:700px){.listbar{grid-template-columns:minmax(0,1fr) minmax(220px,300px);align-items:center}}
+.pill{font-family:var(--font-caps);font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--fg);border-color:var(--line);padding:6px 12px;min-height:34px}
+.pill[aria-pressed="true"]{background:#6B4C8C;border-color:var(--edge);color:var(--fg)}
+.pill .n{display:inline-block;margin-left:7px;padding:0 6px;border-radius:9px;background:rgba(58,30,58,.6);font-family:var(--font-ui);font-size:11px;letter-spacing:0;line-height:17px}
+.search{padding-left:38px;border-radius:99px;background:#3A1E3A url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C9A2D6' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 13px center/17px}
+.seg button{color:var(--muted)}
+.seg button[aria-selected="true"]{color:var(--fg);box-shadow:inset 0 -3px 0 var(--edge)}
+/* phone: every record is its own card */
+.list.cards{background:none;border:0;border-radius:0;overflow:visible;display:grid;gap:8px}
+.list.cards .dhead{display:none}
+.list.cards .yearhead{background:none;border:0;padding:10px 4px 0;font-family:var(--font-caps);letter-spacing:.06em;color:var(--muted)}
+.list.cards .yearhead:first-of-type{padding-top:0}
+.list.cards .empty{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.list.cards .row{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;gap:4px 12px;align-items:center}
+.list.cards .row:hover{background:#4A2A4C;border-color:var(--edge)}
+.drow{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"no date" "cli cli" "st amt"}
+.d-no{grid-area:no;font-family:var(--font-caps);font-weight:600;letter-spacing:.05em;color:var(--muted);font-size:.85rem}
+.d-date{grid-area:date;text-align:right;color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
+.d-cli{grid-area:cli;font-weight:700;font-size:1.05rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.d-st{grid-area:st;display:flex;align-items:center;gap:8px;min-width:0}
+.d-st .status{justify-self:start}
+.d-amt{grid-area:amt;text-align:right;font-weight:700;font-size:1.1rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.d-sub{display:block;font-size:.78rem;font-weight:400;color:var(--muted)}
+.d-st .d-sub{display:inline}
+.crow{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name amt" "con meta"}
+.c-meta{grid-area:meta;white-space:nowrap}
+.c-jobs::after{content:" · "}
+.c-name{grid-area:name;font-weight:700;font-size:1.05rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c-amt{grid-area:amt;text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.c-amt .owed{color:#FFA39C}
+.c-con{grid-area:con;color:var(--muted);font-size:.88rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;align-self:start}
+.c-last,.c-jobs{text-align:right;color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
+.listbar .pills{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 14px}
+.listbar .pills::-webkit-scrollbar{display:none}
+.listbar .pill{flex:0 0 auto}
+/* desktop: one table inside the folder panel */
+@media (min-width:700px){
+  .list.cards{display:block;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+  .list.cards .dhead{display:grid;padding:10px 16px;border-bottom:1px solid var(--edge);font-family:var(--font-caps);font-weight:600;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .list.cards .yearhead{padding:8px 16px;background:rgba(58,30,58,.6);border-bottom:1px solid var(--line)}
+  .list.cards .yearhead:first-of-type{padding-top:8px}
+  .list.cards .row{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 16px;background:none}
+  .list.cards .row:last-child{border-bottom:0}
+  .list.cards .row:hover{background:var(--accent-soft)}
+  .list.cards .empty{border:0}
+  .drow,.dhead{grid-template-columns:76px minmax(0,1fr) 100px 150px 130px;grid-template-areas:"no cli date st amt";column-gap:14px}
+  .dhead span:last-child,.chead span:nth-child(n+3){text-align:right}
+  .d-date{text-align:left}
+  .d-cli{font-size:1rem}
+  .d-amt{font-size:1rem}
+  .crow,.chead{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 70px 100px 140px;grid-template-areas:"name con jobs last amt";column-gap:14px}
+  .crow .c-con{align-self:center}
+  .c-meta{display:contents}
+  .c-jobs::after{content:none}
+  .c-last{grid-area:last}.c-jobs{grid-area:jobs}
+  .listbar .pills{flex-wrap:wrap;overflow:visible;margin:0;padding:0}
+  .c-name{font-size:1rem}
+}
 </style>
 </head>
 <body>
@@ -820,12 +881,17 @@ function renderClients(app){
   <div class="top"><h1>Clients</h1><span class="sub">${regionCount} on file</span></div>
   ${regionToggle()}
   ${banner()}
-  <input class="search" id="cli-q" type="search" placeholder="Search name, phone, email or address" value="${esc(ui.q)}">
-  <div class="pills">${[["recent","Recent"],["name","A–Z"],["owed","Owes most"],["value","Best clients"],["past","Not used in a year"]].map(([k,l])=>`<button class="pill" data-sort="${k}" aria-pressed="${ui.cliSort===k}">${l}</button>`).join("")}</div>
+  <div class="listbar">
+    <div class="pills">${[["recent","Recent"],["name","A–Z"],["owed","Owes most"],["value","Best clients"],["past","Not used in a year"]].map(([k,l])=>`<button class="pill" data-sort="${k}" aria-pressed="${ui.cliSort===k}">${l}</button>`).join("")}</div>
+    <input class="search" id="cli-q" type="search" placeholder="Search name, phone, email or address" value="${esc(ui.q)}">
+  </div>
   ${ui.cliSort==="past"?`<p class="sub" style="margin:0 0 10px">${list.length} past clients, best first. Worth a message when you're looking for work.</p>`:""}
-  <div class="list">${loading("clients","invoices")?`<div class="empty">Loading…</div>`:list.length?list.map(c=>`
-    <button class="row" data-act="client" data-v="${c.id}"><span class="who">${esc(c.name)}</span><span class="amt">${c._s.owed>0?`<span style="color:var(--bad)">${money(c._s.owed)} owed</span>`:money0(c._s.lifetime)}</span>
-    <span class="meta">${esc(c.phone||c.email||"No contact details")}</span><span class="meta r">${c._s.jobs} job${c._s.jobs===1?"":"s"} · ${c._s.last?ukDate(c._s.last):"—"}</span></button>`).join(""):`<div class="empty">${ui.q?"No clients match.":"No clients yet. They're added when you save a quote or invoice."}</div>`}</div>`;
+  <div class="list cards">${loading("clients","invoices")?`<div class="empty">Loading…</div>`:list.length?`<div class="dhead chead" aria-hidden="true"><span>Client</span><span>Contact</span><span>Jobs</span><span>Last job</span><span>Balance</span></div>`+list.map(c=>`
+    <button class="row crow" data-act="client" data-v="${c.id}">
+      <span class="c-name">${esc(c.name)}</span>
+      <span class="c-con">${esc(c.phone||c.email||"No contact details")}</span>
+      <span class="c-meta"><span class="c-jobs">${c._s.jobs} job${c._s.jobs===1?"":"s"}</span><span class="c-last">${c._s.last?ukDate(c._s.last):"—"}</span></span>
+      <span class="c-amt">${c._s.owed>0?`<span class="owed">${money(c._s.owed)} owed</span>`:money0(c._s.lifetime)}</span></button>`).join(""):`<div class="empty">${ui.q?"No clients match.":"No clients yet. They're added when you save a quote or invoice."}</div>`}</div>`;
   fab("+ New client","go-newclient");
   document.querySelector(".fab").onclick=()=>{ clientDraft={id:uid("cli_"),name:"",address:"",phone:"",email:"",notes:"",source:"",currency:activeCur()}; go("clientEdit"); };
   app.querySelectorAll("[data-sort]").forEach(b=>b.onclick=()=>{ui.cliSort=b.dataset.sort;render();});
@@ -903,23 +969,25 @@ function docList(app,type){
   rows.sort((a,b)=>b.date.localeCompare(a.date)||b.number.localeCompare(a.number));
   const years={}; rows.forEach(r=>{ const y=r.date.slice(0,4); (years[y]=years[y]||[]).push(r); });
   const lastPay=i=>(i.payments||[]).reduce((a,p)=>p.date>a?p.date:a,"");
-  const right=i=>{
-    if(!isQ && i._s==="paid") return `<span class="meta r paidtxt">Paid ${ukDate(lastPay(i))}</span>`;
-    if(!isQ && i._s==="sent") return `<span class="meta r">${ukDate(i.date)}</span>`;
-    return pill(i._s);
-  };
   const amt=i=>!isQ&&f==="owed"?i._t.due:i._t.total;
+  const all=docs(type).map(i=>statusOf(i)), cnt=k=>k==="all"?all.length:k==="owed"?all.filter(x=>["sent","part","overdue"].includes(x)).length:all.filter(x=>x===k).length;
+  const drow=i=>`<button class="row drow" data-act="doc" data-v="${i.id}">
+      <span class="d-no">${esc(i.number)}</span>
+      <span class="d-cli">${esc(i.client.name||"No client")}</span>
+      <span class="d-date">${ukDate(i.date)}</span>
+      <span class="d-st">${pill(i._s)}${!isQ&&i._s==="paid"&&lastPay(i)?`<span class="d-sub">${ukDate(lastPay(i))}</span>`:""}</span>
+      <span class="d-amt">${money(amt(i))}${!isQ&&i._s==="part"?`<span class="d-sub">${money(i._t.due)} left</span>`:""}</span></button>`;
   app.innerHTML=`
   <div class="top"><h1>${isQ?"Quotes":"Invoices"}</h1>${restricted()?"":`<button class="btn small" data-act="go" data-v="settings" aria-label="Settings">⚙ Settings</button>`}</div>
   ${regionToggle()}
   ${banner()}
-  ${isQ?`<div class="pills">${filters.map(([k,l])=>`<button class="pill" data-f="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}</div>`
-       :`<div class="seg" role="tablist">${filters.map(([k,l])=>`<button role="tab" data-f="${k}" aria-selected="${f===k}">${l}</button>`).join("")}</div>`}
-  <input class="search" id="doc-q" type="search" placeholder="Search client, number or work" value="${esc(ui.q)}">
-  <div class="list">${loading("invoices")?`<div class="empty">Loading…</div>`:rows.length?Object.keys(years).sort().reverse().map(y=>`
+  <div class="listbar">
+    <div class="pills">${filters.map(([k,l])=>`<button class="pill" data-f="${k}" aria-pressed="${f===k}">${l}<span class="n">${cnt(k)}</span></button>`).join("")}</div>
+    <input class="search" id="doc-q" type="search" placeholder="Search client, number or work" value="${esc(ui.q)}">
+  </div>
+  <div class="list cards">${loading("invoices")?`<div class="empty">Loading…</div>`:rows.length?`<div class="dhead" aria-hidden="true"><span>No.</span><span>Client</span><span>Date</span><span>Status</span><span>${!isQ&&f==="owed"?"Owed":"Total"}</span></div>`+Object.keys(years).sort().reverse().map(y=>`
     <div class="yearhead"><span>${y}</span><span>${money(years[y].reduce((a,i)=>a+amt(i),0))}</span></div>
-    ${years[y].map(i=>`<button class="row" data-act="doc" data-v="${i.id}"><span class="who">${esc(i.client.name||"No client")}</span><span class="amt">${money(amt(i))}</span>
-    <span class="meta">${esc(i.number)}${!isQ&&i._s==="part"?` · ${money(i._t.due)} left`:""}</span>${right(i)}</button>`).join("")}`).join("")
+    ${years[y].map(drow).join("")}`).join("")
     :`<div class="empty">${isQ?"No quotes here. Tap <b>New quote</b> to price up a job.":f==="owed"?"Nothing outstanding. Everyone has paid.":"No invoices here."}</div>`}</div>`;
   fab(isQ?"+ New quote":"+ New invoice", isQ?"new-quote":"new-invoice");
   app.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{ui[key]=b.dataset.f;render();});
