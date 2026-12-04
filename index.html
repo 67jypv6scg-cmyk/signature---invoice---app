@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#0b6656">
+<meta name="theme-color" content="#3A1E3A">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Signature">
@@ -13,31 +13,22 @@
 <link rel="icon" href="/icon-192.png">
 <title>Signature Invoices</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Inter:wght@500;600&family=Public+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Great+Vibes&family=Inter:wght@500;600&family=Noto+Serif:wght@400;700&display=swap">
 <style>
 /* Layout: phone-first app shell, bottom tab bar, stacked screens; invoice preview is a fixed A4 sheet scaled to fit */
 :root{
-  --bg:#f3f6f5; --surface:#ffffff; --fg:#1d2624; --muted:#5f6d69; --line:#d9e1df;
-  --accent:#0b6656; --accent-ink:#ffffff; --accent-soft:#e1efeb;
-  --ok:#1f7a3f; --ok-soft:#e2f2e7; --warn:#a15c00; --warn-soft:#fbefdc; --bad:#b3261e; --bad-soft:#fbe4e2;
-  --info:#2f5f9e; --info-soft:#e3ecf8; --draft:#5f6d69; --draft-soft:#e9eeec;
-  --bar-in:#0b6656; --bar-out:#c98a3a;
-  --font-ui:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  /* Signature redesign: aubergine app shell, plum folder panel, cream serif type, burnt-orange actions */
+  --bg:#3A1E3A; --panel:#4E2D4E; --surface:#422442; --fg:#F5E9DC; --muted:#E0CBDD; --line:rgba(201,162,214,.38); --edge:#C9A2D6;
+  --accent:#C9A2D6; --accent-ink:#3A1E3A; --accent-soft:rgba(201,162,214,.16);
+  --action:#C94A0A; --action-ink:#FFFFFF;
+  --ok:#E9C9F2; --ok-soft:rgba(201,162,214,.18); --warn:#F4A877; --warn-soft:rgba(201,74,10,.22); --bad:#FFA39C; --bad-soft:rgba(163,36,43,.38);
+  --info:#C9A2D6; --info-soft:rgba(115,84,144,.45); --draft:#F5E9DC; --draft-soft:transparent;
+  --bar-in:#C9A2D6; --bar-out:#C94A0A;
+  --font-ui:"Noto Serif",Georgia,"Times New Roman",serif;
+  --font-caps:"Cinzel","Noto Serif",Georgia,serif;
   --font-script:"Great Vibes","Brush Script MT",cursive;
-  --r:10px;
+  --r:11px; color-scheme:dark;
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#111816; --surface:#19221f; --fg:#e6eeeb; --muted:#9aaaa5; --line:#2c3935;
-  --accent:#4fb8a2; --accent-ink:#0c1a17; --accent-soft:#1d3530;
-  --ok:#6fcf8f; --ok-soft:#1b3324; --warn:#f0b462; --warn-soft:#3a2c17; --bad:#f2928a; --bad-soft:#3d1f1d;
-  --info:#8db4ea; --info-soft:#1d2a3d; --draft:#9aaaa5; --draft-soft:#26302d;
-  --bar-in:#4fb8a2; --bar-out:#e0a85e; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#111816; --surface:#19221f; --fg:#e6eeeb; --muted:#9aaaa5; --line:#2c3935;
-  --accent:#4fb8a2; --accent-ink:#0c1a17; --accent-soft:#1d3530;
-  --ok:#6fcf8f; --ok-soft:#1b3324; --warn:#f0b462; --warn-soft:#3a2c17; --bad:#f2928a; --bad-soft:#3d1f1d;
-  --info:#8db4ea; --info-soft:#1d2a3d; --draft:#9aaaa5; --draft-soft:#26302d;
-  --bar-in:#4fb8a2; --bar-out:#e0a85e; color-scheme:dark}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .sheet,.sheet *{-webkit-text-size-adjust:none;text-size-adjust:none}
@@ -48,8 +39,6 @@ h1{font-size:1.4rem;font-weight:700;letter-spacing:-.01em}
 h2{font-size:1.02rem;font-weight:700}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;min-height:40px}
 .brandlogo{display:block;height:56px;width:auto;mix-blend-mode:multiply}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .brandlogo{filter:invert(1);mix-blend-mode:screen}}
-:root[data-theme="dark"] .brandlogo{filter:invert(1);mix-blend-mode:screen}
 .brand{font-family:var(--font-script);font-size:2rem;line-height:1;color:var(--accent)}
 .sub{color:var(--muted);font-size:.85rem}
 .label{font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
@@ -260,18 +249,96 @@ nav.tabs button[aria-current="page"]{color:var(--accent)}
 .login img{max-width:260px;margin:0 auto 8px;display:block}
 .login .err{color:var(--bad);font-size:.9rem;min-height:1.2em}
 body{background:var(--bg)}
+/* ================= Signature redesign (stage 1: overall look) ================= */
+body{font-size:16px;line-height:1.5;--rib:url(/ribbon-phone.jpg);--rh:150px;background:linear-gradient(to bottom,rgba(58,30,58,0) 0,rgba(58,30,58,0) calc(var(--rh)*.55),#3A1E3A var(--rh)) no-repeat center top/100% var(--rh),var(--rib) no-repeat center top/100% var(--rh),#3A1E3A}
+@media (min-width:700px){body{--rib:url(/ribbon.jpg);--rh:183px;background-size:100% var(--rh),max(100%,1200px) var(--rh),auto}}
+.hdr{padding-top:112px}
+@media (min-width:700px){.hdr{padding-top:118px}}
+.hdr-in{max-width:1000px;margin:0 auto;padding:0 16px;display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 18px}
+.hdr .wm{display:block;width:138px;height:auto;margin:0 0 6px 4px}
+@media (min-width:700px){.hdr-in{padding:0 28px;flex-wrap:nowrap}.hdr .wm{width:245px;margin-bottom:10px}}
+nav.tabs{position:static;flex:1 1 100%;display:flex;gap:4px;align-items:flex-end;background:none;border:0;padding:0;justify-content:stretch;min-width:0}
+@media (min-width:700px){nav.tabs{flex:1 1 auto}}
+nav.tabs svg{display:none}
+nav.tabs button{flex:1 1 0;max-width:none;min-width:0;height:43px;padding:0 4px;display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-caps);font-weight:600;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--fg);
+  background:#45264A;border:1px solid var(--edge);border-bottom:0;border-radius:11px 11px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (min-width:700px){nav.tabs button{font-size:15px;letter-spacing:.06em}}
+nav.tabs button[aria-current="page"]{height:51px;background:var(--panel);color:var(--fg);position:relative;z-index:2;margin-bottom:-1px;padding-bottom:1px}
+.wrap{max-width:1000px;width:calc(100% - 32px);margin:0 auto 24px;padding:18px 14px 110px;background:var(--panel);border:1px solid var(--edge);border-radius:0 0 11px 11px;position:relative;z-index:1}
+@media (min-width:700px){.wrap{width:calc(100% - 56px);padding:24px 22px 110px;border-radius:0 11px 11px 11px}}
+h1{font-size:1.8rem;font-weight:700;letter-spacing:0}
+@media (min-width:700px){h1{font-size:2.5rem;line-height:1.2}}
+h2{font-size:1.25rem}
+.label{font-family:var(--font-caps);font-weight:600;letter-spacing:.06em;color:var(--muted)}
+.sub{color:var(--muted)}
+.brandlogo,.top .brand{display:none}
+/* buttons: orange for actions, cream outline for everything else */
+.btn{background:transparent;border-color:var(--fg);color:var(--fg);border-radius:8px;min-height:42px;padding:9px 16px;font-weight:700}
+.btn.small{min-height:36px}
+.btn.primary,#payFull.arm{background:var(--action);border-color:var(--action);color:var(--action-ink)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn.danger.arm{background:#A3242B;border-color:#A3242B;color:#F5E9DC}
+.link{color:var(--fg);text-decoration:underline;text-underline-offset:3px}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.row:focus-visible,.tile:focus-visible,.link:focus-visible,nav.tabs button:focus-visible{outline:2px solid var(--edge);outline-offset:2px}
+/* recessed cards, rows and fields inside the folder */
+.card,.list,.stat,.qcard,.chart,.wk-card,.cp-keep,.leave-box{background:var(--surface);border-color:var(--line)}
+.stat.hero{background:#6B4C8C;border-color:#6B4C8C;color:var(--fg)}
+input,select,textarea{background:#3A1E3A;border-color:var(--line);color:var(--fg)}
+input::placeholder,textarea::placeholder{color:#B89DBA}
+.pill{color:var(--fg);border-color:var(--line)}
+.pill[aria-pressed="true"]{background:var(--accent-soft);color:var(--fg);border-color:var(--edge)}
+.seg2 button,.wk-days button,.who-pick label{background:#3A1E3A;color:var(--fg)}
+.seg2 button[aria-pressed="true"],.wk-days button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.yearhead{background:rgba(58,30,58,.6)}
+.notice{border:1px solid rgba(244,168,119,.5)}
+.actionbar{bottom:0;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));background:var(--panel);border-top:1px solid var(--edge)}
+.fab{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.toast{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+.icon-btn{color:var(--muted)}
+/* status pills: each one distinct at a glance, words always shown */
+.status{font-family:var(--font-ui);font-size:13px;font-weight:700;letter-spacing:0;text-transform:none;border-radius:11px;padding:2px 9px;line-height:20px;border:1px solid transparent;color:#F5E9DC}
+@media (min-width:700px){.status{font-size:14px}}
+.st-draft{background:transparent;border-color:#F5E9DC;color:#F5E9DC}
+.st-sent,.st-awaiting{background:#735490;color:#F5E9DC}
+.st-part{background:transparent;border-color:#C9A2D6;color:#F5E9DC}
+.st-overdue{background:#A3242B;color:#F5E9DC}
+.st-declined{background:#645267;color:#F5E9DC}
+.st-paid,.st-accepted,.st-invoiced{background:#3A1E3A;border-color:#C9A2D6;color:#F5E9DC}
+.st-paid::before,.st-accepted::before,.st-invoiced::before{content:"✓ "}
+.st-retention,.st-review{background:#C94A0A;color:#FFFFFF}
+.st-writeoff{background:transparent;border-color:#997D9E;color:#E0CBDD}
+/* sign-in */
+body.login-mode{--rh:160px}
+@media (min-width:700px){body.login-mode{--rh:230px}}
+body.login-mode .hdr{padding-top:150px}
+@media (min-width:700px){body.login-mode .hdr{padding-top:170px}}
+body.login-mode .hdr-in{justify-content:center}
+body.login-mode .hdr .wm{width:215px;margin:0 auto}
+@media (min-width:700px){body.login-mode .hdr .wm{width:355px}}
+body.login-mode .wrap{background:none;border:0;padding:0 0 40px}
+.login{margin:18px auto 0;max-width:420px;background:rgba(78,45,78,.92);border:1px solid var(--edge);border-radius:14px;padding:18px}
+.login .lg-icon{width:65px;height:65px;border-radius:19%;margin:0 auto;display:block;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+@media (min-width:700px){.login .lg-icon{width:78px;height:78px}}
+.login h1{text-align:center}
+.login #lg-forgot{border:0;background:none;text-decoration:underline;text-underline-offset:3px;justify-self:center;min-height:0}
+.login .err{color:var(--bad)}
+.login .btn{justify-content:center}
 </style>
 </head>
 <body>
 
-<div class="wrap" id="app"><div class="empty">Opening your books…</div></div>
+<header class="hdr"><div class="hdr-in"><img class="wm" src="/wordmark.png" alt="Signature Bespoke Decorating">
 <nav class="tabs" id="tabs">
   <button data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
-  <button data-tab="clients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4a4 4 0 0 1 0 8M22 21c0-3-1.5-5-4-5.7"/></svg>Clients</button>
-  <button data-tab="quotes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>Quotes</button>
   <button data-tab="invoices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>Invoices</button>
+  <button data-tab="quotes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>Quotes</button>
+  <button data-tab="clients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4a4 4 0 0 1 0 8M22 21c0-3-1.5-5-4-5.7"/></svg>Clients</button>
   <button data-tab="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Money</button>
 </nav>
+</div></header>
+<div class="wrap" id="app"><div class="empty">Opening your books…</div></div>
 <div id="pdfHost"></div>
 <div id="toastHost"></div>
 
@@ -558,17 +625,18 @@ document.addEventListener("visibilitychange",async()=>{
 
 /* ---- sign in ---- */
 function renderLogin(msg="",recovery=false){
-  document.getElementById("tabs").style.display="none";
+  document.getElementById("tabs").style.display="none"; document.body.classList.add("login-mode");
   const app=$("#app");
   app.innerHTML=`<form class="login card" id="login" autocomplete="on">
-    <img src="/logo.png" alt="Signature Bespoke Decorating">
+    <img class="lg-icon" src="/icon-ui.png" alt="">
+    <h1>Sign in</h1>
     ${recovery?`<h2>Choose a new password</h2>
       <label class="field"><span class="label">New password</span><input id="lg-new" type="password" autocomplete="new-password" minlength="8" required></label>
       <button class="btn primary" type="submit">Save password</button>`:`
       <label class="field"><span class="label">Email</span><input id="lg-email" type="email" autocomplete="username" required></label>
       <label class="field"><span class="label">Password</span><input id="lg-pass" type="password" autocomplete="current-password" required></label>
       <button class="btn primary" type="submit">Sign in</button>
-      <button class="btn small" type="button" id="lg-forgot">Forgot password</button>`}
+      <button class="btn small" type="button" id="lg-forgot">Forgot password?</button>`}
     <div class="err" role="alert">${esc(msg)}</div>
   </form>`;
   const err=t=>{ app.querySelector(".err").textContent=t; };
@@ -582,7 +650,7 @@ function renderLogin(msg="",recovery=false){
     const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin}); err(error?error.message:"Check your email for a link to set a new password."); };
 }
 async function start(){
-  document.getElementById("tabs").style.display="";
+  document.getElementById("tabs").style.display=""; document.body.classList.remove("login-mode");
   mode="loading"; render();
   try{ await loadAll(); mode="cloud"; }
   catch(e){ $("#app").innerHTML=`<div class="empty">Couldn't load your books: ${esc(e.message||"check your connection")}.<br><br><button class="btn" onclick="location.reload()">Try again</button></div>`; return; }
