@@ -294,7 +294,8 @@ input::placeholder,textarea::placeholder{color:#B89DBA}
 .yearhead{background:rgba(58,30,58,.6)}
 .notice{border:1px solid rgba(244,168,119,.5)}
 .actionbar{bottom:0;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));background:var(--panel);border-top:1px solid var(--edge)}
-.fab{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.fab{right:30px;bottom:calc(36px + env(safe-area-inset-bottom,0px));min-height:46px}
+@media (min-width:700px){.fab{right:calc(max(28px,(100vw - 1000px)/2) + 22px)}}
 .toast{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 .icon-btn{color:var(--muted)}
 /* status pills: each one distinct at a glance, words always shown */
