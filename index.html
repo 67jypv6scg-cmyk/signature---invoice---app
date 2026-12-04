@@ -1238,18 +1238,20 @@ function sheetHTML(inv){
   const lines=a=>a.filter(Boolean).map(x=>`<div class="ln">${x}</div>`).join("");
   const c=inv.client||{};
   const showDue = isQ ? t.total : t.open;
+  // South African documents never carry the old UK address, bank details, VAT rows or GBP labels
+  const za = (inv.currency||"GBP")==="ZAR", code = za ? "" : "GBP ";
   return `<div class="sheet" style="--brand:${esc(st.brandColor)}">
     <div class="bar"></div>
     <div class="sh-head brk">
       <div class="sh-logo">${logo}</div>
-      <div class="sh-biz"><div class="name">${esc(st.bizName)}</div>${lines([st.owner,...(st.address||"").split("\n"),st.phone,st.email].map(esc))}</div>
+      <div class="sh-biz"><div class="name">${esc(st.bizName)}</div>${za?"":lines([st.owner,...(st.address||"").split("\n"),st.phone,st.email].map(esc))}</div>
       <div class="sh-meta">
         <div class="k">${title}</div><div class="v">${esc(inv.number)}</div>
         <div class="k">Date</div><div class="v">${ukDate(inv.date)}</div>
         ${inv.po?`<div class="k">PO number</div><div class="v">${esc(inv.po)}</div>`:""}
         ${inv.due?`<div class="k">${isQ?"Valid until":"Due date"}</div><div class="v">${ukDate(inv.due)}</div>`:""}
-        <div class="k">${isQ?"Total":"Balance due"}</div><div class="v">GBP ${money(showDue)}</div>
-        ${t.deposit>0&&(isQ||!t.depositPaid)?`<div class="k">${t.depLocked?"Deposit due":`Deposit due (${esc(t.depPct)}%)`}</div><div class="v">GBP ${money(isQ?t.deposit:t.depositDue)}</div>`:""}
+        <div class="k">${isQ?"Total":"Balance due"}</div><div class="v">${code}${money(showDue)}</div>
+        ${t.deposit>0&&(isQ||!t.depositPaid)?`<div class="k">${t.depLocked?"Deposit due":`Deposit due (${esc(t.depPct)}%)`}</div><div class="v">${code}${money(isQ?t.deposit:t.depositDue)}</div>`:""}
       </div>
     </div>
     <div class="sh-bill brk"><div class="sh-k">${isQ?"Quote for":"Bill to"}</div><div class="name">${esc(c.name)}</div>
@@ -1259,23 +1261,23 @@ function sheetHTML(inv){
     <table class="sh-table"><thead><tr><th>DESCRIPTION</th><th class="r c-rate">RATE</th><th class="r c-qty">QTY</th><th class="r c-amt">AMOUNT</th></tr></thead>
       <tbody>${items.map(i=>`<tr class="brk"><td>${esc(i.desc)}</td><td class="r">${money(i.rate)}</td><td class="r">${esc(i.qty)}</td><td class="r">${money(lineGross(i))}</td></tr>${lineDisc(i)>0?`<tr class="brk sh-disc"><td>Discount${i.discountNote?`: ${esc(i.discountNote)}`:""}</td><td></td><td></td><td class="r">−${money(lineDisc(i))}</td></tr>`:""}`).join("")}</tbody></table>
     <div class="sh-foot brk">
-      <div class="sh-pay"><div class="title">Payment Info</div><div class="sh-k">Payment instructions</div>
-        ${st.payee?`<div>Payee Name: ${esc(st.payee)}</div>`:""}${st.account?`<div>Account Number: ${esc(st.account)}</div>`:""}${st.sortCode?`<div>Sort Code: ${esc(st.sortCode)}</div>`:""}</div>
+      ${za?`<div class="sh-pay"></div>`:`<div class="sh-pay"><div class="title">Payment Info</div><div class="sh-k">Payment instructions</div>
+        ${st.payee?`<div>Payee Name: ${esc(st.payee)}</div>`:""}${st.account?`<div>Account Number: ${esc(st.account)}</div>`:""}${st.sortCode?`<div>Sort Code: ${esc(st.sortCode)}</div>`:""}</div>`}
       <div class="sh-tot">
         <div class="tr"><span class="sh-k">Subtotal</span><span>${money(t.sub)}</span></div>
-        <div class="tr"><span class="sh-k">Taxable</span><span>${money(inv.vatOn?t.sub:0)}</span></div>
-        <div class="tr"><span class="sh-k">VAT (${esc(inv.vatRate||20)}%)</span><span>${inv.vatOn?money(t.vat):"inc "+money(0)}</span></div>
+        ${za&&!inv.vatOn?"":`<div class="tr"><span class="sh-k">Taxable</span><span>${money(inv.vatOn?t.sub:0)}</span></div>
+        <div class="tr"><span class="sh-k">VAT (${esc(inv.vatRate||20)}%)</span><span>${inv.vatOn?money(t.vat):"inc "+money(0)}</span></div>`}
         <div class="rule"></div>
         <div class="tr"><span class="sh-k">Total</span><span>${money(t.total)}</span></div>
         ${t.deposit>0?`<div class="tr"><span class="sh-k">${esc(t.depLabel)}${!isQ&&t.depositPaid?" · paid":""}</span><span>${money(t.deposit)}</span></div>`:""}
         ${!isQ&&t.paid?`<div class="tr"><span class="sh-k">Paid</span><span>−${money(t.paid)}</span></div>`:""}
         <div class="rule"></div>
-        <div class="due"><span class="sh-k">${isQ?"Quote total":"Balance due"}</span><b>GBP ${money(showDue)}</b></div>
+        <div class="due"><span class="sh-k">${isQ?"Quote total":"Balance due"}</span><b>${code}${money(showDue)}</b></div>
         <div class="end"></div>
       </div>
     </div>
     ${inv.notes?`<div class="sh-notes">${inv.notes.split("\n").map(l=>`<div class="brk">${esc(l)}</div>`).join("")}</div>`:""}
-    <div class="sh-thanks brk">${esc(st.thanks)}</div>
+    <div class="sh-thanks brk">${za?"Thank you for your custom.":esc(st.thanks)}</div>
   </div>`;
 }
 function waNumber(p){ let n=(p||"").replace(/[^\d+]/g,""); if(n.startsWith("+")) n=n.slice(1); else if(n.startsWith("00")) n=n.slice(2); else if(n.startsWith("0")) n="44"+n.slice(1); return n; }
@@ -1288,7 +1290,7 @@ function sendMessage(d){
     lines.push("","Let me know if you'd like to go ahead and we'll get you booked in."); }
   else { lines.push(`Please find attached invoice ${d.number}${d.po?` (your ref ${d.po})`:""} for ${money(t.total)}.`); if(t.paid>0) lines.push(`With ${money(t.paid)} already received, the balance due is ${money(t.due)}.`);
     if(t.deposit>0&&!t.depositPaid) lines.push(`A ${t.depLocked?"":t.depPct+"% "}deposit of ${money(t.depositDue)} is due before work starts.`);
-    lines.push("","Payment details:",`Payee: ${st.payee}`,`Account number: ${st.account}`,`Sort code: ${st.sortCode}`,`Reference: ${d.number}`); }
+    if((d.currency||"GBP")!=="ZAR") lines.push("","Payment details:",`Payee: ${st.payee}`,`Account number: ${st.account}`,`Sort code: ${st.sortCode}`,`Reference: ${d.number}`); }
   lines.push("","Thank you,",me,st.bizName);
   return lines.join("\n");
 }
