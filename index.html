@@ -321,14 +321,14 @@ const isDirect = p => p && p.method===DIRECT;
 // so it's left out of your income, turnover, quarterly figures and VAT check
 function directPayments(){
   const out=[];
-  Object.entries(S.invoices).forEach(([id,i])=>{ if(i.type!=="invoice"||i.status==="draft") return; (i.payments||[]).forEach(p=>{ if(isDirect(p)&&+p.amount) out.push({...p,amount:+p.amount,invId:id,number:i.number,client:i.client?.name||"",clientId:i.clientId}); }); });
+  Object.entries(S.invoices).forEach(([id,i])=>{ if(i.type!=="invoice"||i.status==="draft"||docCur(i)!==activeCur()) return; (i.payments||[]).forEach(p=>{ if(isDirect(p)&&+p.amount) out.push({...p,amount:+p.amount,invId:id,number:i.number,client:i.client?.name||"",clientId:i.clientId}); }); });
   return out;
 }
 const S = {settings:{...DEFAULT_SETTINGS}, invoices:{}, clients:{}, expenses:{}, items:{}, workers:{}, workDays:{}, ready:{invoices:false,clients:false,expenses:false,items:false}};
 const COLS=["invoices","clients","expenses","items"];
 let sb=null, user=null, downloads=true, assets=true, sampler=null, mode="loading";
 let tab="home", screen="home", params={}, stack=[];
-let ui = {invFilter:"all", quoteFilter:"all", cliSort:"recent", q:"", expQ:"", taxYear:null};
+let ui = {invFilter:"all", quoteFilter:"all", cliSort:"recent", q:"", expQ:"", taxYear:null, region:"ZA"};
 let draft=null, clientDraft=null, expDraft=null, settingsDraft=null;
 
 /* ================= helpers ================= */
@@ -340,6 +340,10 @@ const r2 = n => Math.round((Number(n)||0)*100)/100;
 const CUR_SYM = {GBP:"£", ZAR:"R"};
 let CUR = "ZAR";
 const curSym = () => CUR_SYM[CUR] || "R";
+// the toggle (ui.region) decides which stream is "active": South Africa = rand, UK archive = pound.
+// Every live figure is scoped to the active currency, so the two never mix.
+const activeCur = () => ui.region==="UK" ? "GBP" : "ZAR";
+const docCur = i => (i && i.currency) || "GBP";
 const money = n => (n<0?"−":"")+curSym() + Math.abs(Number(n)||0).toLocaleString("en-GB",{minimumFractionDigits:2,maximumFractionDigits:2});
 const money0 = n => curSym() + Math.round(Number(n)||0).toLocaleString("en-GB");
 const todayISO = () => { const d=new Date(); return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10); };
@@ -395,10 +399,10 @@ function statusOf(inv){
 const SETTLE_TYPES=[["retention","Retention held by the client"],["review","For review (not counted as owed)"],["writeoff","Written off (won't be paid)"]];
 const STATUS_LABEL={retention:"Retention",review:"For review",writeoff:"Written off",draft:"Draft",sent:"Unpaid",part:"Part paid",overdue:"Overdue",paid:"Paid",awaiting:"Awaiting reply",accepted:"Accepted",declined:"Declined",invoiced:"Invoiced"};
 const pill = s => `<span class="status st-${s}">${STATUS_LABEL[s]}</span>`;
-const docs = type => Object.entries(S.invoices).map(([id,i])=>({id,...i})).filter(i=>i.type===type);
+const docs = type => Object.entries(S.invoices).map(([id,i])=>({id,...i})).filter(i=>i.type===type && docCur(i)===activeCur());
 function nextNumber(type){
   const prefix = type==="quote" ? S.settings.quotePrefix : S.settings.invPrefix;
-  const cur = S.settings.currency||"ZAR";
+  const cur = activeCur();
   let max=0;
   // count only documents in the active currency, so the SA series starts again at 01
   Object.values(S.invoices).forEach(i=>{ if((i.currency||"GBP")!==cur) return; if((i.number||"").startsWith(prefix)){ const m=i.number.match(/(\d+)\s*$/); if(m) max=Math.max(max,+m[1]); }});
@@ -418,12 +422,12 @@ function quartersOf(Y){
 const tyLabel = Y => `${Y}–${String(Y+1).slice(2)}`;
 function allPayments(){
   const out=[];
-  Object.entries(S.invoices).forEach(([id,i])=>{ if(i.type!=="invoice"||i.status==="draft") return; (i.payments||[]).forEach(p=>{ if(p.date && +p.amount && !isDirect(p)) out.push({...p, amount:+p.amount, invId:id, number:i.number, client:i.client?.name||"", clientId:i.clientId}); }); });
+  Object.entries(S.invoices).forEach(([id,i])=>{ if(i.type!=="invoice"||i.status==="draft"||docCur(i)!==activeCur()) return; (i.payments||[]).forEach(p=>{ if(p.date && +p.amount && !isDirect(p)) out.push({...p, amount:+p.amount, invId:id, number:i.number, client:i.client?.name||"", clientId:i.clientId}); }); });
   return out;
 }
 // expenses that count for tax: leaves out records of a client paying a painter directly (not your cost either)
 const taxExpenses = () => allExpenses().filter(e=>e.category!=="clientPaidDirect"&&e.category!=="painterReimbursement");
-const allExpenses = () => Object.entries(S.expenses).map(([id,e])=>({id,...e,amount:+e.amount||0}));
+const allExpenses = () => Object.entries(S.expenses).map(([id,e])=>({id,...e,amount:+e.amount||0})).filter(e=>(e.currency||"GBP")===activeCur());
 function periodFigures(start,end){
   const pays=allPayments().filter(p=>p.date>=start&&p.date<=end);
   const exps=taxExpenses().filter(e=>e.date>=start&&e.date<=end);
@@ -449,14 +453,14 @@ function rowToDoc(r,pays){
     payments:(pays||[]).sort((a,b)=>a.date.localeCompare(b.date)).map(p=>({id:p.id,date:p.date,amount:+p.amount,method:p.method||"",note:p.note||""}))});
 }
 function docToRow(id,i){
-  return {id, type:i.type, number:i.number, date:i.date, due:nn(i.due), po:i.po||"", status:i.status||"draft", currency:i.currency||(S.settings.currency||"ZAR"),
+  return {id, type:i.type, number:i.number, date:i.date, due:nn(i.due), po:i.po||"", status:i.status||"draft", currency:i.currency||activeCur(),
     client_id:nn(i.clientId), client:i.client||{}, items:i.items||[], vat_on:!!i.vatOn, vat_rate:Number(i.vatRate)||20, deposit_on:!!i.depositOn, deposit_pct:Math.min(100,Math.max(0,Number(i.depositPct)||0)), deposit_amount:(+i.depositAmount>0)?r2(i.depositAmount):null, mat_charged:(i.matCharged===""||i.matCharged===null||i.matCharged===undefined||isNaN(+i.matCharged))?null:r2(i.matCharged), settle:(i.settle&&i.settle.type&&+i.settle.amount>0)?{type:i.settle.type,amount:r2(i.settle.amount),note:i.settle.note||""}:null, crew_plan:(i.crewPlan||[]).filter(x=>x.workerId).map(x=>({workerId:x.workerId,days:+x.days||0,amount:r2(x.amount),manual:!!x.manual})),
     notes:i.notes||"", history:i.history||[], imported:!!i.imported, from_quote:nn(i.fromQuote), converted_to:nn(i.convertedTo)};
 }
 const rowToClient = r => ({name:r.name, address:r.address||"", phone:r.phone||"", email:r.email||"", notes:r.notes||"", source:r.source||"", ...(r.history?{history:r.history}:{})});
 const clientToRow = (id,c) => ({id, name:c.name||"", address:c.address||"", phone:c.phone||"", email:c.email||"", notes:c.notes||"", source:c.source||"", history:c.history||null});
-const rowToExp = r => ({date:r.date, supplier:r.supplier||"", category:r.category, amount:+r.amount, method:r.method||"", clientId:r.client_id||"", notes:r.notes||"", receipts:r.receipts||[], source:r.source||"", workerId:r.worker_id||"", linkedPaymentId:r.linked_payment_id||"", documentId:r.document_id||"", owedTo:r.owed_to||""});
-const expToRow = (id,e) => ({id, date:e.date, supplier:e.supplier||"", category:e.category||"otherExpenses", amount:r2(e.amount), method:e.method||"", client_id:nn(e.clientId), notes:e.notes||"", receipts:e.receipts||[], source:e.source||"", worker_id:nn(e.workerId), linked_payment_id:nn(e.linkedPaymentId), document_id:nn(e.documentId), owed_to:nn(e.owedTo)});
+const rowToExp = r => ({date:r.date, supplier:r.supplier||"", category:r.category, amount:+r.amount, method:r.method||"", clientId:r.client_id||"", notes:r.notes||"", receipts:r.receipts||[], source:r.source||"", workerId:r.worker_id||"", linkedPaymentId:r.linked_payment_id||"", documentId:r.document_id||"", owedTo:r.owed_to||"", currency:r.currency||"GBP"});
+const expToRow = (id,e) => ({id, date:e.date, supplier:e.supplier||"", category:e.category||"otherExpenses", amount:r2(e.amount), method:e.method||"", client_id:nn(e.clientId), notes:e.notes||"", receipts:e.receipts||[], source:e.source||"", worker_id:nn(e.workerId), linked_payment_id:nn(e.linkedPaymentId), document_id:nn(e.documentId), owed_to:nn(e.owedTo), currency:e.currency||activeCur()});
 
 async function fetchAll(table){
   const out=[]; const step=1000;
@@ -622,8 +626,8 @@ function setTab(t){ if(guardLeave(()=>setTab(t))) return; tab=t; stack=[]; scree
 const backBtn = (label="Back") => `<button class="btn small" data-act="back">← ${label}</button>`;
 
 function render(){
-  // a document renders in its own currency; all other screens use the active currency
-  CUR = (screen==="doc" && draft) ? (draft.currency||"GBP") : (S.settings.currency||"ZAR");
+  // a document renders in its own currency; all other screens use the active (toggled) currency
+  CUR = (screen==="doc" && draft) ? (draft.currency||"GBP") : activeCur();
   const app=$("#app"); app.oninput=app.onchange=null;
   document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===tab?"page":"false"));
   document.querySelector(".fab")?.remove();
@@ -649,6 +653,7 @@ function onGlobalClick(e){
   else if(a==="edit-pay") openWorkerPayEdit(v);
   else if(a==="week") go("week",{wid:v||"all",ws:el.dataset.w||weekStartISO(todayISO())});
   else if(a==="scan-receipt") openExpense(null,true);
+  else if(a==="region"){ ui.region = v; render(); }
   else if(a==="tab") setTab(v);
 }
 function fab(label,act){ const b=document.createElement("button"); b.className="btn primary fab"; b.textContent=label; b.dataset.act=act; b.onclick=onGlobalClick; document.body.appendChild(b); }
@@ -657,8 +662,16 @@ const loading = (...cols) => cols.some(c=>!S.ready[c]);
 
 /* ================= HOME ================= */
 function renderHome(app){
-  const today=todayISO(), Y=taxYearOf(today), qs=quartersOf(Y), cq=qs.find(q=>today>=q.start&&today<=q.end)||qs[0];
-  const qf=periodFigures(cq.start,cq.end), yf=periodFigures(qs[0].start,qs[3].end);
+  const today=todayISO(), uk=ui.region==="UK";
+  const Y=taxYearOf(today), qs=quartersOf(Y), cq=qs.find(q=>today>=q.start&&today<=q.end)||qs[0];
+  // South Africa works in calendar month/year; the UK archive keeps the HMRC tax-year framing
+  const mStart=today.slice(0,7)+"-01", yStart=today.slice(0,4)+"-01-01", yEnd=today.slice(0,4)+"-12-31";
+  const qf = uk ? periodFigures(cq.start,cq.end) : periodFigures(mStart,today);
+  const yf = uk ? periodFigures(qs[0].start,qs[3].end) : periodFigures(yStart,yEnd);
+  const periodLabel  = uk ? `Received this quarter · ${cq.label} ${tyLabel(Y)}` : `Received this month`;
+  const periodSub    = uk ? `${niceDate(cq.start)} – ${niceDate(cq.end)} · Profit ${money(qf.profit)}` : `${niceDate(mStart)} – ${niceDate(today)} · Profit ${money(qf.profit)}`;
+  const periodTarget = uk ? `data-act="go" data-v="quarter" data-p='${JSON.stringify({Y,n:cq.n})}'` : `data-act="go" data-v="income"`;
+  const yearLabel    = uk ? `Tax year ${tyLabel(Y)}` : `This year · ${today.slice(0,4)}`;
   const inv=docs("invoice").map(i=>({...i,_s:statusOf(i),_t:totals(i)}));
   const owed=inv.filter(i=>["sent","part","overdue"].includes(i._s));
   const overdue=inv.filter(i=>i._s==="overdue");
@@ -668,14 +681,19 @@ function renderHome(app){
   const name=(S.settings.owner||"").split(" ")[0]||"there";
   app.innerHTML=`
   <div class="top"><div>${S.settings.logo?`<img class="brandlogo" src="${S.settings.logo}" alt="${esc(S.settings.bizName)}">`:`<div class="brand">Signature</div>`}<div class="sub" style="margin-top:6px">Hello ${esc(name)} · ${niceDate(today)}</div></div></div>
+  <div class="pills" style="margin-bottom:12px">
+    <button class="pill" data-act="region" data-v="ZA" aria-pressed="${!uk}">South Africa · R</button>
+    <button class="pill" data-act="region" data-v="UK" aria-pressed="${uk}">UK archive · £</button>
+  </div>
+  ${uk?`<p class="sub" style="margin:0 0 10px">Showing your UK figures (archive). Nothing new is added here.</p>`:""}
   ${banner()}
   ${loading("invoices","expenses")?`<div class="empty">Loading your figures…</div>`:`
   <div class="stats">
-    <button class="stat hero" data-act="go" data-v="quarter" data-p='${JSON.stringify({Y,n:cq.n})}'>
-      <span class="label">Received this quarter · ${cq.label} ${tyLabel(Y)}</span><b>${money(qf.income)}</b>
-      <span class="sub">${niceDate(cq.start)} – ${niceDate(cq.end)} · Profit ${money(qf.profit)}</span></button>
+    <button class="stat hero" ${periodTarget}>
+      <span class="label">${periodLabel}</span><b>${money(qf.income)}</b>
+      <span class="sub">${periodSub}</span></button>
     <button class="stat" data-act="tab" data-v="invoices"><span class="label">Owed to you</span><b>${money(owed.reduce((a,i)=>a+i._t.due,0))}</b><span class="sub">${owed.length} invoice${owed.length===1?"":"s"}${overdue.length?` · ${overdue.length} overdue`:""}</span></button>
-    <button class="stat" data-act="go" data-v="income"><span class="label">Tax year ${tyLabel(Y)}</span><b>${money(yf.income)}</b><span class="sub">Expenses ${money(yf.spent)}</span></button>
+    <button class="stat" data-act="go" data-v="income"><span class="label">${yearLabel}</span><b>${money(yf.income)}</b><span class="sub">Expenses ${money(yf.spent)}</span></button>
     <button class="stat" data-act="tab" data-v="quotes"><span class="label">Quotes out</span><b>${awaiting.length}</b><span class="sub">${money(awaiting.reduce((a,q)=>a+totals(q).total,0))} awaiting reply</span></button>
     <button class="stat" data-act="tab" data-v="quotes"><span class="label">Confirmed work</span><b>${accepted.length}</b><span class="sub">${money(accepted.reduce((a,q)=>a+totals(q).total,0))} accepted, not invoiced</span></button>
   </div>
@@ -696,7 +714,7 @@ function renderHome(app){
 
 /* ================= CLIENTS ================= */
 function clientStats(id){
-  const mine=Object.entries(S.invoices).map(([k,i])=>({id:k,...i})).filter(i=>i.clientId===id);
+  const mine=Object.entries(S.invoices).map(([k,i])=>({id:k,...i})).filter(i=>i.clientId===id && docCur(i)===activeCur());
   const invs=mine.filter(i=>i.type==="invoice"&&i.status!=="draft");
   const invoiced=r2(invs.reduce((a,i)=>a+totals(i).total,0)), paid=r2(invs.reduce((a,i)=>a+totals(i).paid,0));
   const h=S.clients[id]?.history||null;
@@ -822,7 +840,7 @@ function docList(app,type){
 /* ================= QUOTE / INVOICE EDITOR ================= */
 function blankDoc(type,client){
   const st=S.settings, date=todayISO(), days = type==="quote"?+st.quoteDays:+st.dueDays;
-  return {id:uid(type==="quote"?"quo_":"inv_"), isNew:true, type, number:nextNumber(type), currency:S.settings.currency||"ZAR", date, due: days>0?addDays(date,days):"",
+  return {id:uid(type==="quote"?"quo_":"inv_"), isNew:true, type, number:nextNumber(type), currency:activeCur(), date, due: days>0?addDays(date,days):"",
     status:"draft", clientId:client?.id||"", client:client?{name:client.name,address:client.address||"",phone:client.phone||"",email:client.email||""}:{name:"",address:"",phone:"",email:""},
     items:[{desc:"",rate:"",qty:1}], vatOn:!!st.vatOn, vatRate:st.vatRate, depositOn:!!st.depositOn, depositPct:+st.depositPct||20, notes:st.notes, payments:[]};
 }
@@ -952,12 +970,12 @@ function renderDoc(app){
   }
   const conv=$("#conv"); if(conv) conv.onclick=async()=>{
     if(d.convertedTo&&S.invoices[d.convertedTo]){ openDoc(d.convertedTo); return; }
-    const inv={...JSON.parse(JSON.stringify(d)),id:uid("inv_"),isNew:true,type:"invoice",number:nextNumber("invoice"),currency:S.settings.currency||"ZAR",date:todayISO(),due:+S.settings.dueDays>0?addDays(todayISO(),+S.settings.dueDays):"",status:"draft",payments:[],fromQuote:d.id};
+    const inv={...JSON.parse(JSON.stringify(d)),id:uid("inv_"),isNew:true,type:"invoice",number:nextNumber("invoice"),currency:activeCur(),date:todayISO(),due:+S.settings.dueDays>0?addDays(todayISO(),+S.settings.dueDays):"",status:"draft",payments:[],fromQuote:d.id};
     delete inv.convertedTo;
     d.status="accepted"; d.convertedTo=inv.id; await saveDoc(false,true);
     draft=inv; go("doc",{},false); toast("Invoice drafted from the quote. Save to keep it.");
   };
-  const dup=$("#dup"); if(dup) dup.onclick=()=>{ const c=JSON.parse(JSON.stringify(d)); draft={...c,id:uid(isQ?"quo_":"inv_"),isNew:true,imported:false,number:nextNumber(d.type),currency:S.settings.currency||"ZAR",date:todayISO(),due:"",status:"draft",payments:[],convertedTo:"",fromQuote:"",depositAmount:""}; rerenderKeep(); scrollTo(0,0); toast("Copy made. Check it, then save."); };
+  const dup=$("#dup"); if(dup) dup.onclick=()=>{ const c=JSON.parse(JSON.stringify(d)); draft={...c,id:uid(isQ?"quo_":"inv_"),isNew:true,imported:false,number:nextNumber(d.type),currency:activeCur(),date:todayISO(),due:"",status:"draft",payments:[],convertedTo:"",fromQuote:"",depositAmount:""}; rerenderKeep(); scrollTo(0,0); toast("Copy made. Check it, then save."); };
   const delb=$("#del"); if(delb) armDelete(delb,"Delete",async()=>{ await del("invoices",d.id); toast(`${d.number} deleted`); back(); });
 }
 function rerenderKeep(){ const y=scrollY; render(); scrollTo(0,y); }
@@ -1597,11 +1615,11 @@ function setExpMonth(k,open){ if(expFiltering()){ const c=expFilterClosed(); if(
 function openPainterMat(wid){
   const last=Object.values(S.workDays).filter(x=>x.workerId===wid).sort((a,b)=>b.date.localeCompare(a.date))[0];
   const cid=last?.clientId||"", doc=last?.documentId&&S.invoices[last.documentId]?.type==="invoice"?last.documentId:"";
-  expDraft={id:uid("exp_"),isNew:true,date:todayISO(),supplier:"",category:"costOfGoods",amount:"",method:PAINTER_PAID,owedTo:wid,clientId:cid,documentId:doc,notes:"",receipts:[],_removed:[]};
+  expDraft={id:uid("exp_"),isNew:true,date:todayISO(),supplier:"",category:"costOfGoods",amount:"",method:PAINTER_PAID,owedTo:wid,clientId:cid,documentId:doc,notes:"",receipts:[],currency:activeCur(),_removed:[]};
   go("expense");
 }
 function openExpense(id,scan){
-  expDraft = id ? {id,...JSON.parse(JSON.stringify(S.expenses[id]))} : {id:uid("exp_"),isNew:true,date:todayISO(),supplier:"",category:"costOfGoods",amount:"",method:"Card",clientId:"",notes:"",receipts:[]};
+  expDraft = id ? {id,...JSON.parse(JSON.stringify(S.expenses[id]))} : {id:uid("exp_"),isNew:true,date:todayISO(),supplier:"",category:"costOfGoods",amount:"",method:"Card",clientId:"",notes:"",receipts:[],currency:activeCur()};
   if(!Array.isArray(expDraft.receipts)) expDraft.receipts=[];
   expDraft._removed=[];
   go("expense");
