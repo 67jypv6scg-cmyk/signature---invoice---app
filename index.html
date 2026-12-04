@@ -13,7 +13,7 @@
 <link rel="icon" href="/icon-192.png">
 <title>Signature Invoices</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Great+Vibes&family=Inter:wght@500;600&family=Noto+Serif:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Great+Vibes&family=Inter:wght@500;600&family=Manrope:wght@400;500;600;700;800&family=Noto+Serif:wght@400;700&display=swap">
 <style>
 /* Layout: phone-first app shell, bottom tab bar, stacked screens; invoice preview is a fixed A4 sheet scaled to fit */
 :root{
@@ -543,7 +543,7 @@ body.login-mode .theme-tog{display:none}
 .set-nav::-webkit-scrollbar{display:none}
 .set-nav a{flex:0 0 auto;display:flex;align-items:center;gap:8px;color:var(--fg);text-decoration:none;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:8px 13px 8px 10px;font-weight:700;font-size:.9rem}
 .set-nav a svg{width:18px;height:18px;color:var(--edge);flex:none}
-.set-nav a:hover,.set-nav a[aria-current="true"]{border-color:var(--edge);background:rgba(107,76,140,.45)}
+.set-nav a[aria-current="true"]{border-color:var(--edge);background:rgba(107,76,140,.45)}
 .set-main{display:grid;gap:14px;min-width:0}
 .set-main .card{margin:0}
 .set-card{gap:14px;padding:16px}
@@ -588,10 +588,22 @@ body.paper .set-ic{background:#EFE3F2;border-color:#B89AC4;color:#4E2D4E}
 body.paper .set-ic.big{background:linear-gradient(135deg,#6B4C8C,#4E2D4E);color:#FFFFFF}
 body.paper .set-nav a{background:#FFFFFF}
 body.paper .set-nav a svg{color:#6B4C8C}
-body.paper .set-nav a:hover,body.paper .set-nav a[aria-current="true"]{background:#EFE3F2;border-color:#B89AC4}
+body.paper .set-nav a[aria-current="true"]{background:#EFE3F2;border-color:#B89AC4}
 @media (min-width:860px){body.paper .set-nav{background:#FFFFFF;border-color:rgba(78,45,78,.18)}body.paper .set-nav a{background:none}}
 body.paper .archive-note{background:rgba(201,74,10,.08);color:#3A1E3A}
 body.paper .notice{border-color:rgba(180,71,15,.35)}
+/* ================= type: Manrope for reading, Cinzel for headings ================= */
+:root{--font-ui:"Manrope","Helvetica Neue",Arial,sans-serif}
+body{font-family:var(--font-ui);font-weight:500;letter-spacing:.005em}
+h1,h2,h3{font-family:var(--font-caps);font-weight:600;letter-spacing:.03em}
+h1{font-size:1.65rem}
+@media (min-width:700px){h1{font-size:2.15rem}}
+h2{font-size:1.12rem}
+.btn{font-weight:700;letter-spacing:.01em}
+.stat b,.dh-amt b,.d-amt,.c-amt,.za-big{font-weight:800}
+.status{font-weight:700}
+.d-cli,.c-name{font-weight:700}
+@media (hover:hover){.set-nav a:hover{border-color:var(--edge);background:rgba(107,76,140,.45)}body.paper .set-nav a:hover{background:#EFE3F2;border-color:#B89AC4}}
 </style>
 </head>
 <body>
@@ -1248,7 +1260,7 @@ function renderDoc(app){
   if(v==="preview") return renderPreview(app);
   if(v==="history") return renderHistory(app);
   const d=draft, isQ=d.type==="quote", word=isQ?"quote":"invoice";
-  const clientOpts=Object.entries(S.clients).sort((a,b)=>a[1].name.localeCompare(b[1].name)).map(([id,c])=>`<option value="${id}" ${d.clientId===id?"selected":""}>${esc(c.name)}</option>`).join("");
+  const clientOpts=Object.entries(S.clients).filter(([,c])=>(c.currency||"GBP")===docCur(d)).sort((a,b)=>a[1].name.localeCompare(b[1].name)).map(([id,c])=>`<option value="${id}" ${d.clientId===id?"selected":""}>${esc(c.name)}</option>`).join("");
   const statuses = isQ ? [["draft","Draft"],["sent","Sent – awaiting reply"],["accepted","Accepted (confirmed)"],["declined","Declined"]] : [["draft","Draft (not sent yet)"],["sent","Sent to client"]];
   const fromQuote = d.fromQuote && S.invoices[d.fromQuote];
   app.innerHTML=`
@@ -1519,9 +1531,9 @@ async function saveDoc(leave,quiet){
   }
   const name=(d.client.name||"").trim();
   if(name && !d.clientId){
-    const found=Object.entries(S.clients).find(([,c])=>c.name.trim().toLowerCase()===name.toLowerCase());
+    const found=Object.entries(S.clients).find(([,c])=>(c.currency||"GBP")===docCur(d)&&c.name.trim().toLowerCase()===name.toLowerCase());
     if(found) d.clientId=found[0];
-    else { d.clientId=uid("cli_"); try{ await put("clients",d.clientId,{name,address:d.client.address,phone:d.client.phone,email:d.client.email,notes:"",source:""}); }catch(e){} }
+    else { d.clientId=uid("cli_"); try{ await put("clients",d.clientId,{name,address:d.client.address,phone:d.client.phone,email:d.client.email,notes:"",source:"",currency:docCur(d)}); }catch(e){} }
   }
   const before=new Map(((S.invoices[d.id]||{}).payments||[]).map(p=>[p.id,+p.amount]));
   const after=new Map(d.payments.map(p=>[p.id,+p.amount]));
@@ -2075,7 +2087,7 @@ function receiptCards(e){
 }
 function renderExpense(app){
   const e=expDraft;
-  const clientOpts=Object.entries(S.clients).sort((a,b)=>a[1].name.localeCompare(b[1].name)).map(([id,c])=>`<option value="${id}" ${e.clientId===id?"selected":""}>${esc(c.name)}</option>`).join("");
+  const clientOpts=Object.entries(S.clients).filter(([,c])=>(c.currency||"GBP")===(e.currency||activeCur())).sort((a,b)=>a[1].name.localeCompare(b[1].name)).map(([id,c])=>`<option value="${id}" ${e.clientId===id?"selected":""}>${esc(c.name)}</option>`).join("");
   app.innerHTML=`
   <div class="top">${backBtn()}<button class="btn small primary" id="save">Save</button></div>
   <h1 style="margin-bottom:12px">${e.owedTo?(e.isNew?"Materials a painter paid for":"Edit materials a painter paid for"):(e.isNew?"New expense":"Edit expense")}</h1>
@@ -2437,7 +2449,7 @@ function openWorkDay(id,workerId=""){
 function renderWorkDay(app){
   const d=dayDraft, ws=activeWorkers();
   const mode=d.mode;
-  const clientOpts=Object.entries(S.clients).sort((a,b)=>a[1].name.localeCompare(b[1].name)).map(([id,c])=>`<option value="${id}" ${d.clientId===id?"selected":""}>${esc(c.name)}</option>`).join("");
+  const clientOpts=Object.entries(S.clients).filter(([,c])=>(c.currency||"GBP")===docCur(d)).sort((a,b)=>a[1].name.localeCompare(b[1].name)).map(([id,c])=>`<option value="${id}" ${d.clientId===id?"selected":""}>${esc(c.name)}</option>`).join("");
   const invs=docs("invoice").concat(docs("quote")).filter(i=>!d.clientId||i.clientId===d.clientId).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30);
   const amountFor=wid=>{ const r=S.workers[wid]?.dayRate||0; if(mode==="ot") return r2(r*(+d.hours||0)/OT_HOURS); return mode==="other"?r2(d.custom||0):r2(r*(mode==="half"?0.5:1)); };
   app.innerHTML=`
@@ -2608,7 +2620,7 @@ function renderWorkerPay(app){
     :`<label class="field"><span class="label">Which job is this for?</span><select id="wp-job">
         ${p.editId?"":`<option value="auto" ${p.job==="auto"?"selected":""}>Whatever's owed, oldest job first</option>`}
         ${owing.map(r=>`<option value="${esc(r.clientId)}" ${p.job===r.clientId?"selected":""}>${esc(jobName(r.clientId))} · ${money(r.owed)} owed</option>`).join("")}
-        ${Object.entries(S.clients).filter(([id])=>!owing.some(r=>r.clientId===id)).sort((a,b)=>a[1].name.localeCompare(b[1].name)).map(([id,c])=>`<option value="${id}" ${p.job===id?"selected":""}>${esc(c.name)}</option>`).join("")}
+        ${Object.entries(S.clients).filter(([id,c])=>(c.currency||"GBP")===activeCur()&&!owing.some(r=>r.clientId===id)).sort((a,b)=>a[1].name.localeCompare(b[1].name)).map(([id,c])=>`<option value="${id}" ${p.job===id?"selected":""}>${esc(c.name)}</option>`).join("")}
         <option value="" ${p.job===""?"selected":""}>Not linked to a job</option></select></label>
       ${p.job&&p.job!=="auto"?(()=>{ const ivs=docs("invoice").filter(i=>i.clientId===p.job).sort((a,b)=>b.date.localeCompare(a.date)); return `<label class="field"><span class="label">Invoice number (for reference, it doesn't change the invoice)</span><select id="wp-ref"><option value="">No invoice yet</option>${ivs.map(i=>`<option value="${i.id}" ${p.refDoc===i.id?"selected":""}>${esc(i.number)} · ${ukDate(i.date)} · ${money(totals(i).total)}</option>`).join("")}</select></label>`; })():""}
       <div id="wp-split">${splitInfo(p)}</div>`}
