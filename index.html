@@ -285,7 +285,7 @@ const DEFAULT_SETTINGS = {
   bizName:"Signature Bespoke decorating", owner:"Bradley Loubser",
   address:"", phone:"", email:"",
   payee:"", account:"", sortCode:"",
-  invPrefix:"INV", quotePrefix:"QUO", vatOn:false, vatRate:20, dueDays:0, quoteDays:30, depositOn:true, depositPct:20,
+  invPrefix:"INV", quotePrefix:"QUO", currency:"ZAR", vatOn:false, vatRate:15, dueDays:0, quoteDays:30, depositOn:true, depositPct:20,
   quarters:"standard", brandColor:"#00695c", logo:"/logo.png",
   notes:"Please note this estimate is labour only\nMaterials are for the clients account\nA 20% deposit will be required prior to commencement of works\nPayment for work completed is to be paid each Friday with the final balance due on completion of scheduled works\n\nTwo coats will be applied to all surfaces\nDecorating sheets and polythene sheets will be used to protect surfaces and furniture\nOnly trade quality paint will be used",
   thanks:"Thanks for your business!"
@@ -335,8 +335,13 @@ let draft=null, clientDraft=null, expDraft=null, settingsDraft=null;
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const r2 = n => Math.round((Number(n)||0)*100)/100;
-const money = n => (n<0?"−":"")+"£" + Math.abs(Number(n)||0).toLocaleString("en-GB",{minimumFractionDigits:2,maximumFractionDigits:2});
-const money0 = n => "£" + Math.round(Number(n)||0).toLocaleString("en-GB");
+// Currency: the symbol money() prints is set per screen (CUR). New docs are stamped with
+// the active currency; older UK docs keep GBP so they still render in £ when reopened.
+const CUR_SYM = {GBP:"£", ZAR:"R"};
+let CUR = "ZAR";
+const curSym = () => CUR_SYM[CUR] || "R";
+const money = n => (n<0?"−":"")+curSym() + Math.abs(Number(n)||0).toLocaleString("en-GB",{minimumFractionDigits:2,maximumFractionDigits:2});
+const money0 = n => curSym() + Math.round(Number(n)||0).toLocaleString("en-GB");
 const todayISO = () => { const d=new Date(); return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10); };
 const ukDate = iso => iso ? iso.split("-").reverse().join("/") : "";
 const niceDate = iso => iso ? new Date(iso+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}) : "";
@@ -393,9 +398,11 @@ const pill = s => `<span class="status st-${s}">${STATUS_LABEL[s]}</span>`;
 const docs = type => Object.entries(S.invoices).map(([id,i])=>({id,...i})).filter(i=>i.type===type);
 function nextNumber(type){
   const prefix = type==="quote" ? S.settings.quotePrefix : S.settings.invPrefix;
+  const cur = S.settings.currency||"ZAR";
   let max=0;
-  Object.values(S.invoices).forEach(i=>{ if((i.number||"").startsWith(prefix)){ const m=i.number.match(/(\d+)\s*$/); if(m) max=Math.max(max,+m[1]); }});
-  return prefix + String(max+1).padStart(4,"0");
+  // count only documents in the active currency, so the SA series starts again at 01
+  Object.values(S.invoices).forEach(i=>{ if((i.currency||"GBP")!==cur) return; if((i.number||"").startsWith(prefix)){ const m=i.number.match(/(\d+)\s*$/); if(m) max=Math.max(max,+m[1]); }});
+  return prefix + String(max+1).padStart(2,"0");
 }
 
 /* ---- tax years & MTD quarters ---- */
@@ -436,13 +443,13 @@ const nn = v => (v===""||v==null) ? null : v;
 
 function payId(docId,p){ const id=p.id||uid("p"); return id.length<6 ? `${docId}__${id}` : id; }
 function rowToDoc(r,pays){
-  return norm({type:r.type, number:r.number, date:r.date, due:r.due||"", po:r.po||"", status:r.status, clientId:r.client_id||"",
+  return norm({type:r.type, number:r.number, date:r.date, due:r.due||"", po:r.po||"", status:r.status, clientId:r.client_id||"", currency:r.currency||"GBP",
     client:r.client||{}, items:r.items||[], vatOn:!!r.vat_on, vatRate:+r.vat_rate, depositOn:!!r.deposit_on, depositPct:+r.deposit_pct, depositAmount:(r.deposit_amount===null||r.deposit_amount===undefined)?"":String(+r.deposit_amount), crewPlan:r.crew_plan||[], matCharged:(r.mat_charged===null||r.mat_charged===undefined)?"":String(+r.mat_charged), settle:r.settle||null, notes:r.notes||"", history:r.history||[],
     imported:!!r.imported, fromQuote:r.from_quote||"", convertedTo:r.converted_to||"", updated:r.updated_at,
     payments:(pays||[]).sort((a,b)=>a.date.localeCompare(b.date)).map(p=>({id:p.id,date:p.date,amount:+p.amount,method:p.method||"",note:p.note||""}))});
 }
 function docToRow(id,i){
-  return {id, type:i.type, number:i.number, date:i.date, due:nn(i.due), po:i.po||"", status:i.status||"draft",
+  return {id, type:i.type, number:i.number, date:i.date, due:nn(i.due), po:i.po||"", status:i.status||"draft", currency:i.currency||(S.settings.currency||"ZAR"),
     client_id:nn(i.clientId), client:i.client||{}, items:i.items||[], vat_on:!!i.vatOn, vat_rate:Number(i.vatRate)||20, deposit_on:!!i.depositOn, deposit_pct:Math.min(100,Math.max(0,Number(i.depositPct)||0)), deposit_amount:(+i.depositAmount>0)?r2(i.depositAmount):null, mat_charged:(i.matCharged===""||i.matCharged===null||i.matCharged===undefined||isNaN(+i.matCharged))?null:r2(i.matCharged), settle:(i.settle&&i.settle.type&&+i.settle.amount>0)?{type:i.settle.type,amount:r2(i.settle.amount),note:i.settle.note||""}:null, crew_plan:(i.crewPlan||[]).filter(x=>x.workerId).map(x=>({workerId:x.workerId,days:+x.days||0,amount:r2(x.amount),manual:!!x.manual})),
     notes:i.notes||"", history:i.history||[], imported:!!i.imported, from_quote:nn(i.fromQuote), converted_to:nn(i.convertedTo)};
 }
@@ -615,6 +622,8 @@ function setTab(t){ if(guardLeave(()=>setTab(t))) return; tab=t; stack=[]; scree
 const backBtn = (label="Back") => `<button class="btn small" data-act="back">← ${label}</button>`;
 
 function render(){
+  // a document renders in its own currency; all other screens use the active currency
+  CUR = (screen==="doc" && draft) ? (draft.currency||"GBP") : (S.settings.currency||"ZAR");
   const app=$("#app"); app.oninput=app.onchange=null;
   document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===tab?"page":"false"));
   document.querySelector(".fab")?.remove();
@@ -813,7 +822,7 @@ function docList(app,type){
 /* ================= QUOTE / INVOICE EDITOR ================= */
 function blankDoc(type,client){
   const st=S.settings, date=todayISO(), days = type==="quote"?+st.quoteDays:+st.dueDays;
-  return {id:uid(type==="quote"?"quo_":"inv_"), isNew:true, type, number:nextNumber(type), date, due: days>0?addDays(date,days):"",
+  return {id:uid(type==="quote"?"quo_":"inv_"), isNew:true, type, number:nextNumber(type), currency:S.settings.currency||"ZAR", date, due: days>0?addDays(date,days):"",
     status:"draft", clientId:client?.id||"", client:client?{name:client.name,address:client.address||"",phone:client.phone||"",email:client.email||""}:{name:"",address:"",phone:"",email:""},
     items:[{desc:"",rate:"",qty:1}], vatOn:!!st.vatOn, vatRate:st.vatRate, depositOn:!!st.depositOn, depositPct:+st.depositPct||20, notes:st.notes, payments:[]};
 }
@@ -868,13 +877,13 @@ function renderDoc(app){
     <div class="item">
       <label class="field"><span class="label">Description</span><textarea id="f-desc-${i}" data-i="${i}" data-f="desc" rows="3" placeholder="One line per task, e.g. Paint bathroom ceiling">${esc(it.desc)}</textarea></label>
       <div class="item-nums">
-        <label class="field"><span class="label">Rate £</span><input id="f-rate-${i}" data-i="${i}" data-f="rate" inputmode="decimal" value="${esc(it.rate)}"></label>
+        <label class="field"><span class="label">Rate ${curSym()}</span><input id="f-rate-${i}" data-i="${i}" data-f="rate" inputmode="decimal" value="${esc(it.rate)}"></label>
         <label class="field"><span class="label">Qty</span><input id="f-qty-${i}" data-i="${i}" data-f="qty" inputmode="decimal" value="${esc(it.qty)}"></label>
         <div class="item-amt" id="amt-${i}">${money(lineAmt(it))}</div>
         <button class="icon-btn" data-rm="${i}" aria-label="Remove line" title="Remove line">✕</button>
       </div>
       ${it.discount!==undefined&&it.discount!==null?`<div class="item-disc">
-        <label class="field"><span class="label">Discount £</span><input id="f-disc-${i}" data-i="${i}" data-f="discount" inputmode="decimal" value="${esc(it.discount)}" placeholder="e.g. 300"></label>
+        <label class="field"><span class="label">Discount ${curSym()}</span><input id="f-disc-${i}" data-i="${i}" data-f="discount" inputmode="decimal" value="${esc(it.discount)}" placeholder="e.g. 300"></label>
         <label class="field"><span class="label">Reason (shows on the invoice)</span><input data-i="${i}" data-f="discountNote" value="${esc(it.discountNote||"")}" placeholder="e.g. Goodwill: repaint of front door"></label>
         <button class="icon-btn" data-rmdisc="${i}" aria-label="Remove discount" title="Remove discount">✕</button></div>`
       :`<button class="link small-link" data-adddisc="${i}" type="button">+ Discount on this line</button>`}
@@ -882,7 +891,7 @@ function renderDoc(app){
     <div class="btns"><button class="btn small" id="addItem">+ Add line</button>${Object.keys(S.items).length?`<select id="pickItem" style="width:auto;max-width:100%"><option value="">+ Add a saved item…</option>${Object.entries(S.items).sort((a,b)=>a[1].desc.localeCompare(b[1].desc)).map(([id,it])=>`<option value="${id}">${esc(it.desc.split("\n")[0])} · ${money(it.rate)}</option>`).join("")}</select>`:""}</div>
     <label class="check"><input type="checkbox" id="f-vat" data-k="vatOn" ${d.vatOn?"checked":""}> Charge VAT at <input id="f-vatrate" data-k="vatRate" inputmode="decimal" style="width:64px" value="${esc(d.vatRate)}">%</label>
     ${d.vatOn&&!S.settings.vatOn?`<p class="sub" style="margin:-4px 0 0;color:var(--bad)">You're not VAT registered (Settings), so this would add VAT the client shouldn't pay. Untick it unless you mean to.</p>`:""}
-    ${d.depositOn&&+d.depositAmount>0?`<div class="check" style="flex-wrap:wrap"><input type="checkbox" id="f-dep" data-k="depositOn" checked> Deposit fixed at <b>${money(+d.depositAmount)}</b>${d._depEdit?` <span class="cp-in" style="max-width:150px"><span>£</span><input id="f-depamt" data-k="depositAmount" inputmode="decimal" value="${esc(d.depositAmount)}"></span>`:` <button class="btn small" type="button" id="f-depchg">Change</button>`}</div>
+    ${d.depositOn&&+d.depositAmount>0?`<div class="check" style="flex-wrap:wrap"><input type="checkbox" id="f-dep" data-k="depositOn" checked> Deposit fixed at <b>${money(+d.depositAmount)}</b>${d._depEdit?` <span class="cp-in" style="max-width:150px"><span>${curSym()}</span><input id="f-depamt" data-k="depositAmount" inputmode="decimal" value="${esc(d.depositAmount)}"></span>`:` <button class="btn small" type="button" id="f-depchg">Change</button>`}</div>
     <p class="sub" style="margin:-4px 0 0">${d.type==="invoice"?"The deposit has been paid, so it stays the same if you add work or materials.":"Fixed deposit."} ${d._depEdit?"Type the correct deposit, then Save.":""}</p>`
     :`<label class="check"><input type="checkbox" id="f-dep" data-k="depositOn" ${d.depositOn?"checked":""}> Ask for a deposit of <input id="f-deppct" data-k="depositPct" inputmode="decimal" style="width:64px" value="${esc(d.depositPct??20)}">%</label>`}
     <div class="totals" id="totals"></div>
@@ -893,7 +902,7 @@ function renderDoc(app){
     <div style="display:grid;gap:10px" id="pays">${d.payments.length?d.payments.map((p,i)=>`
       <div class="pay-row">
         <label class="field"><span class="label">Date</span><input id="p-date-${i}" type="date" data-p="${i}" data-pf="date" value="${esc(p.date)}"></label>
-        <label class="field"><span class="label">Amount £</span><input id="p-amt-${i}" data-p="${i}" data-pf="amount" inputmode="decimal" value="${esc(p.amount)}" placeholder="Type the amount"></label>
+        <label class="field"><span class="label">Amount ${curSym()}</span><input id="p-amt-${i}" data-p="${i}" data-pf="amount" inputmode="decimal" value="${esc(p.amount)}" placeholder="Type the amount"></label>
         <label class="field pm"><span class="label">Method</span><select id="p-m-${i}" data-p="${i}" data-pf="method">${METHODS.map(m=>`<option ${p.method===m?"selected":""}>${m}</option>`).join("")}</select></label>
         <button class="icon-btn" data-rmp="${i}" aria-label="Remove payment" title="Remove payment">✕</button>
       </div>`).join(""):`<p class="sub" style="margin:0">No payments recorded yet. Deposits and part-payments go here too.</p>`}</div>
@@ -943,12 +952,12 @@ function renderDoc(app){
   }
   const conv=$("#conv"); if(conv) conv.onclick=async()=>{
     if(d.convertedTo&&S.invoices[d.convertedTo]){ openDoc(d.convertedTo); return; }
-    const inv={...JSON.parse(JSON.stringify(d)),id:uid("inv_"),isNew:true,type:"invoice",number:nextNumber("invoice"),date:todayISO(),due:+S.settings.dueDays>0?addDays(todayISO(),+S.settings.dueDays):"",status:"draft",payments:[],fromQuote:d.id};
+    const inv={...JSON.parse(JSON.stringify(d)),id:uid("inv_"),isNew:true,type:"invoice",number:nextNumber("invoice"),currency:S.settings.currency||"ZAR",date:todayISO(),due:+S.settings.dueDays>0?addDays(todayISO(),+S.settings.dueDays):"",status:"draft",payments:[],fromQuote:d.id};
     delete inv.convertedTo;
     d.status="accepted"; d.convertedTo=inv.id; await saveDoc(false,true);
     draft=inv; go("doc",{},false); toast("Invoice drafted from the quote. Save to keep it.");
   };
-  const dup=$("#dup"); if(dup) dup.onclick=()=>{ const c=JSON.parse(JSON.stringify(d)); draft={...c,id:uid(isQ?"quo_":"inv_"),isNew:true,imported:false,number:nextNumber(d.type),date:todayISO(),due:"",status:"draft",payments:[],convertedTo:"",fromQuote:"",depositAmount:""}; rerenderKeep(); scrollTo(0,0); toast("Copy made. Check it, then save."); };
+  const dup=$("#dup"); if(dup) dup.onclick=()=>{ const c=JSON.parse(JSON.stringify(d)); draft={...c,id:uid(isQ?"quo_":"inv_"),isNew:true,imported:false,number:nextNumber(d.type),currency:S.settings.currency||"ZAR",date:todayISO(),due:"",status:"draft",payments:[],convertedTo:"",fromQuote:"",depositAmount:""}; rerenderKeep(); scrollTo(0,0); toast("Copy made. Check it, then save."); };
   const delb=$("#del"); if(delb) armDelete(delb,"Delete",async()=>{ await del("invoices",d.id); toast(`${d.number} deleted`); back(); });
 }
 function rerenderKeep(){ const y=scrollY; render(); scrollTo(0,y); }
@@ -1015,13 +1024,13 @@ function crewPanelHTML(d){
     ${plan.length?plan.map((x,i)=>`<div class="cp-row">
       <select data-cp="${i}" data-cpf="workerId" aria-label="Painter">${ws.map(([k,w])=>`<option value="${k}" ${x.workerId===k?"selected":""}>${esc(w.name.split(" ")[0])}</option>`).join("")}</select>
       <label class="cp-in"><input data-cp="${i}" data-cpf="days" inputmode="decimal" value="${esc(x.days??"")}" aria-label="Days"><span>days</span></label>
-      <label class="cp-in"><span>£</span><input id="cp-amt-${i}" data-cp="${i}" data-cpf="amount" inputmode="decimal" value="${esc(x.amount??"")}" aria-label="Wages"></label>
+      <label class="cp-in"><span>${curSym()}</span><input id="cp-amt-${i}" data-cp="${i}" data-cpf="amount" inputmode="decimal" value="${esc(x.amount??"")}" aria-label="Wages"></label>
       <button class="icon-btn" data-cprm="${i}" aria-label="Remove from forecast" title="Remove">✕</button></div>`).join(""):`<p class="sub" style="margin:0">Add the days each painter expects to need. The wages are worked out from their day rate, and you can change them.</p>`}
     <button class="btn small" id="cpAdd" style="justify-self:start">+ Add painter to forecast</button>
   </div>
   <div class="cp-forecast" style="border-style:dotted">
     <span class="label">Materials charged to the client</span>
-    <label class="cp-in" style="max-width:260px"><span>£</span><input id="cp-mat" inputmode="decimal" value="${esc(d.matCharged??"")}" placeholder="${f.matLines?money(f.matFromLines):"0.00"}" aria-label="Materials charged to the client"></label>
+    <label class="cp-in" style="max-width:260px"><span>${curSym()}</span><input id="cp-mat" inputmode="decimal" value="${esc(d.matCharged??"")}" placeholder="${f.matLines?money(f.matFromLines):"0.00"}" aria-label="Materials charged to the client"></label>
     <p class="sub" style="margin:0">${f.matLines?"Taken from the invoice lines that say \"materials\". Type an amount here only to change it.":"For an all-in price, type how much of it is for materials. If you add a line that says \"materials\", it's picked up automatically."}</p>
   </div>
   <div id="cp-sum">${crewSummaryHTML(d,f)}</div>`;
@@ -1275,6 +1284,7 @@ async function shareFile(filename,blob,extra){
 async function makePdf(inv,btn,share=false,shareExtra=null){
   if(!window.html2canvas||!window.jspdf){ toast("The PDF maker didn't load. Check your connection and reopen the app."); return; }
   const label=btn.textContent; btn.disabled=true; btn.textContent="Making PDF…";
+  CUR = inv.currency||CUR; // print the document in its own currency
   try{
     const host=$("#pdfHost"); host.innerHTML=sheetHTML(inv);
     try{ await document.fonts.load('500 14px "Inter"'); await document.fonts.load('600 18px "Inter"'); await document.fonts.ready; }catch(e){}
@@ -1624,7 +1634,7 @@ function renderExpense(app){
   <div class="card">
     <div class="grid2">
       <label class="field"><span class="label">Date</span><input id="e-date" type="date" data-e="date" value="${esc(e.date)}"></label>
-      <label class="field"><span class="label">Amount £ (total paid)</span><input id="e-amt" data-e="amount" inputmode="decimal" value="${esc(e.amount)}" placeholder="0.00"></label>
+      <label class="field"><span class="label">Amount ${curSym()} (total paid)</span><input id="e-amt" data-e="amount" inputmode="decimal" value="${esc(e.amount)}" placeholder="0.00"></label>
     </div>
     <label class="field"><span class="label">Supplier or description</span><input id="e-sup" data-e="supplier" list="suppliers" value="${esc(e.supplier)}" placeholder="e.g. Johnstones, Brewers, fuel, MyBuilder leads"></label>
     <datalist id="suppliers">${[...new Set(allExpenses().map(x=>x.supplier).filter(Boolean))].slice(0,40).map(s=>`<option value="${esc(s)}">`).join("")}</datalist>
@@ -1706,13 +1716,13 @@ async function addReceipt(file){
   try{
     if(pdf) readImg=await pdfFirstPageImage(file);
     const cats=CATS.map(([k,l])=>`${k} = ${l}`).join("\n");
-    const out=await sampler.json(`You are reading a receipt or supplier invoice for a UK painter and decorator (sole trader, not VAT registered).
+    const out=await sampler.json(`You are reading a receipt or supplier invoice for a painter and decorator (sole trader, not VAT registered).
 Read the image and reply with only this JSON object:
 {"isReceipt": true or false, "date": "YYYY-MM-DD" or null, "supplier": "shop or company name" or null, "total": number (the total actually paid, including VAT) or null, "vat": number or null, "items": "short summary of what was bought, max 12 words" or null, "category": one key from the list below}
 Categories:
 ${cats}
 Paint, filler, caulk, sundries, brushes and rollers are costOfGoods. Fuel and parking are travelCosts. Larger tools and equipment are otherExpenses.
-UK dates are day/month/year. Use null for anything you cannot read clearly. Do not guess amounts.`,{images:[readImg],modelTier:"default"});
+Dates are day/month/year. Use null for anything you cannot read clearly. Do not guess amounts.`,{images:[readImg],modelTier:"default"});
     if(!out||out.isReceipt===false){ say("This doesn't look like a receipt. Fill in the details yourself."); return; }
     const blank=v=>v===""||v==null;
     const fill=(k,v)=>{ if(v==null||v==="") return; if((e.isNew&&!(e._touched&&e._touched[k]))||blank(e[k])) e[k]=v; };
@@ -1729,7 +1739,7 @@ UK dates are day/month/year. Use null for anything you cannot read clearly. Do n
 }
 
 /* ---- receipts for the accountant: one ZIP per period ---- */
-function receiptFileName(e,r,n){ const ext=isPdf(r)?"pdf":"jpg"; return `${e.date} ${(e.supplier||CAT[e.category]||"expense").replace(/[\\/:*?"<>|]+/g,"").slice(0,40)} £${(+e.amount).toFixed(2)}${n>1?` (${n})`:""}.${ext}`; }
+function receiptFileName(e,r,n){ const ext=isPdf(r)?"pdf":"jpg"; return `${e.date} ${(e.supplier||CAT[e.category]||"expense").replace(/[\\/:*?"<>|]+/g,"").slice(0,40)} ${curSym()}${(+e.amount).toFixed(2)}${n>1?` (${n})`:""}.${ext}`; }
 async function downloadReceipts(start,end,label,btn){
   const list=allExpenses().filter(e=>e.date>=start&&e.date<=end&&e.receipts&&e.receipts.length).sort((a,b)=>a.date.localeCompare(b.date));
   if(!list.length){ toast("No receipts attached in this period yet."); return; }
@@ -1930,7 +1940,7 @@ function renderWorkerEdit(app){
   <h1 style="margin-bottom:12px">${w.isNew?"New painter":"Edit painter"}</h1>
   <div class="card">
     <label class="field"><span class="label">Name</span><input id="w-name" value="${esc(w.name)}"></label>
-    <label class="field" style="max-width:200px"><span class="label">Day rate £</span><input id="w-rate" inputmode="decimal" value="${esc(w.dayRate)}"></label>
+    <label class="field" style="max-width:200px"><span class="label">Day rate ${curSym()}</span><input id="w-rate" inputmode="decimal" value="${esc(w.dayRate)}"></label>
     <label class="field" style="max-width:220px"><span class="label">Count what you owe from</span><input id="w-from" type="date" value="${esc(w.trackingFrom)}"></label>
     <p class="sub" style="margin:0">Changing the day rate only affects days you log from now on. Days already logged keep the amount they were saved with.</p>
     ${w.isNew?"":`<label class="check"><input type="checkbox" id="w-active" ${w.active!==false?"checked":""}> Still working with me (untick to hide from the Team list)</label>`}
@@ -1980,7 +1990,7 @@ function renderWorkDay(app){
     ${mode==="ot"?`<div class="field"><span class="label">Overtime hours (each painter)</span>
       <div class="grid2" style="align-items:center"><input id="wd-hours" inputmode="decimal" value="${esc(d.hours)}" placeholder="e.g. 16" style="max-width:140px"><span class="sub" id="wd-hdays">${+d.hours>0?`= ${fmtDays((+d.hours)/OT_HOURS)} at the normal day rate`:`${OT_HOURS} hours = 1 day, paid at the normal day rate`}</span></div>
       <div class="btns">${[4,8,16].map(h=>`<button class="btn small" data-hrs="${h}">${h===4?"½ day (4 h)":h===8?"1 day (8 h)":"2 days (16 h)"}</button>`).join("")}</div></div>`:""}
-    ${mode==="other"?`<label class="field" style="max-width:200px"><span class="label">Amount £ (each)</span><input id="wd-custom" inputmode="decimal" value="${esc(d.custom)}" placeholder="e.g. 250"></label>`:""}
+    ${mode==="other"?`<label class="field" style="max-width:200px"><span class="label">Amount ${curSym()} (each)</span><input id="wd-custom" inputmode="decimal" value="${esc(d.custom)}" placeholder="e.g. 250"></label>`:""}
     <div class="totals" id="wd-tot">${totLines()}</div>
   </div>
   <div class="card">
@@ -2118,7 +2128,7 @@ function renderWorkerPay(app){
   <div class="card">
     <div class="grid2">
       <label class="field"><span class="label">Date paid</span><input id="wp-date" type="date" value="${esc(p.date)}"></label>
-      <label class="field"><span class="label">Amount £</span><input id="wp-amt" inputmode="decimal" value="${esc(p.amount)}"></label>
+      <label class="field"><span class="label">Amount ${curSym()}</span><input id="wp-amt" inputmode="decimal" value="${esc(p.amount)}"></label>
     </div>
     <div class="field"><span class="label">Who paid them</span>
       ${p.editId&&direct?`<div class="sub">Paid by the client directly. To change that, delete this payment and record it again.</div>`:`<div class="seg2"><button data-how="Bank transfer" aria-pressed="${p.how==="Bank transfer"}">Me, by bank</button><button data-how="Cash" aria-pressed="${p.how==="Cash"}">Me, in cash</button>${p.editId?"":`<button data-how="client" aria-pressed="${direct}">The client</button>`}</div>`}</div>
@@ -2273,7 +2283,7 @@ function renderItemEdit(app){
   <h1 style="margin-bottom:12px">${it.isNew?"New item":"Edit item"}</h1>
   <div class="card">
     <label class="field"><span class="label">Description</span><textarea id="i-desc" rows="4" placeholder="First line is the name. Extra lines appear on the invoice too.">${esc(it.desc)}</textarea></label>
-    <label class="field" style="max-width:200px"><span class="label">Price £</span><input id="i-rate" inputmode="decimal" value="${esc(it.rate)}"></label>
+    <label class="field" style="max-width:200px"><span class="label">Price ${curSym()}</span><input id="i-rate" inputmode="decimal" value="${esc(it.rate)}"></label>
   </div>
   ${it.isNew?"":`<div class="btns" style="justify-content:flex-end"><button class="btn danger" id="del">Delete</button></div>`}`;
   $("#i-desc").oninput=e=>it.desc=e.target.value; $("#i-rate").oninput=e=>it.rate=e.target.value;
