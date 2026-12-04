@@ -473,8 +473,8 @@ async function fetchAll(table){
 let lastLoad=0;
 async function loadAll(){
   const [docs,pays,clients,exps,items,settings,hist,workers,days]=await Promise.all(["documents","payments","clients","expenses","saved_items","settings","income_history","workers","work_days"].map(fetchAll));
-  S.workers=Object.fromEntries(workers.map(r=>[r.id,{name:r.name,dayRate:+r.day_rate,trackingFrom:r.tracking_from,active:r.active,notes:r.notes||""}]));
-  S.workDays=Object.fromEntries(days.map(r=>[r.id,{workerId:r.worker_id,date:r.date,portion:+r.portion,amount:+r.amount,clientId:r.client_id||"",documentId:r.document_id||"",notes:r.notes||"",kind:r.kind||"day"}]));
+  S.workers=Object.fromEntries(workers.map(r=>[r.id,{name:r.name,dayRate:+r.day_rate,trackingFrom:r.tracking_from,active:r.active,notes:r.notes||"",currency:r.currency||"GBP"}]));
+  S.workDays=Object.fromEntries(days.map(r=>[r.id,{workerId:r.worker_id,date:r.date,portion:+r.portion,amount:+r.amount,clientId:r.client_id||"",documentId:r.document_id||"",notes:r.notes||"",kind:r.kind||"day",currency:r.currency||"GBP"}]));
   const byDoc={}; pays.forEach(p=>(byDoc[p.document_id]=byDoc[p.document_id]||[]).push(p));
   S.invoices=Object.fromEntries(docs.map(r=>[r.id,rowToDoc(r,byDoc[r.id])]));
   S.clients=Object.fromEntries(clients.map(r=>[r.id,rowToClient(r)]));
@@ -496,9 +496,9 @@ async function put(col,id,data){
   } else if(col==="expenses"){
     S.expenses[id]=clean; chk(await sb.from("expenses").upsert(expToRow(id,clean)));
   } else if(col==="workers"){
-    S.workers[id]=clean; chk(await sb.from("workers").upsert({id,name:clean.name,day_rate:r2(clean.dayRate),tracking_from:clean.trackingFrom||todayISO(),active:clean.active!==false,notes:clean.notes||""}));
+    S.workers[id]=clean; chk(await sb.from("workers").upsert({id,name:clean.name,day_rate:r2(clean.dayRate),tracking_from:clean.trackingFrom||todayISO(),active:clean.active!==false,notes:clean.notes||"",currency:clean.currency||activeCur()}));
   } else if(col==="workDays"){
-    S.workDays[id]=clean; chk(await sb.from("work_days").upsert({id,worker_id:clean.workerId,date:clean.date,portion:+clean.portion||0,amount:r2(clean.amount),client_id:nn(clean.clientId),document_id:nn(clean.documentId),notes:clean.notes||"",kind:clean.kind||"day"}));
+    S.workDays[id]=clean; chk(await sb.from("work_days").upsert({id,worker_id:clean.workerId,date:clean.date,portion:+clean.portion||0,amount:r2(clean.amount),client_id:nn(clean.clientId),document_id:nn(clean.documentId),notes:clean.notes||"",kind:clean.kind||"day",currency:clean.currency||activeCur()}));
   } else if(col==="items"){
     S.items[id]=clean; chk(await sb.from("saved_items").upsert({id,description:clean.desc,rate:r2(clean.rate)}));
   } else if(col==="invoices"){
@@ -514,7 +514,7 @@ async function put(col,id,data){
   }
 }
 async function putWorkDays(rows){
-  chk(await sb.from("work_days").upsert(rows.map(([id,x])=>({id,worker_id:x.workerId,date:x.date,portion:+x.portion||0,amount:r2(x.amount),client_id:nn(x.clientId),document_id:nn(x.documentId),notes:x.notes||"",kind:x.kind||"day"}))));
+  chk(await sb.from("work_days").upsert(rows.map(([id,x])=>({id,worker_id:x.workerId,date:x.date,portion:+x.portion||0,amount:r2(x.amount),client_id:nn(x.clientId),document_id:nn(x.documentId),notes:x.notes||"",kind:x.kind||"day",currency:x.currency||activeCur()}))));
   rows.forEach(([id,x])=>{ S.workDays[id]=x; });
 }
 async function del(col,id){
@@ -1893,14 +1893,16 @@ function workerStats(wid){
     month:sum(days,x=>x.date.slice(0,7)===mo),
     paidYear:r2(pays.filter(x=>x.date>=qs[0].start&&x.date<=qs[3].end).reduce((a,x)=>a+x.amount,0))};
 }
-const activeWorkers = () => Object.entries(S.workers).filter(([,w])=>w.active!==false).sort((a,b)=>a[1].name.localeCompare(b[1].name));
+const workerCur = w => (w && w.currency) || "GBP";
+const activeWorkers = () => Object.entries(S.workers).filter(([,w])=>w.active!==false && workerCur(w)===activeCur()).sort((a,b)=>a[1].name.localeCompare(b[1].name));
 
 function renderTeam(app){
   const ws=activeWorkers();
-  const recent=Object.entries(S.workDays).map(([id,x])=>({id,...x})).sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id)).slice(0,12);
+  const recent=Object.entries(S.workDays).map(([id,x])=>({id,...x})).filter(x=>workerCur(S.workers[x.workerId])===activeCur()).sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id)).slice(0,12);
   app.innerHTML=`
   <div class="top">${backBtn("Money")}<button class="btn small" id="addWorker">+ Painter</button></div>
   <h1 style="margin-bottom:6px">Team</h1>
+  ${regionToggle()}
   <p class="sub" style="margin:0 0 14px">Log the days your painters work. Each card shows this week's days and pay, and the total you owe them right now. Every payment goes into your expenses as a subcontractor cost, and any materials they bought with their own money are paid back first and counted as materials.</p>
   ${ws.length?ws.map(([id,w])=>{ const s=workerStats(id); return `
   <div class="wk-card">
@@ -1927,7 +1929,7 @@ function renderTeam(app){
   <div class="list">${recent.length?recent.map(x=>`<button class="row" data-act="workday" data-v="${x.id}"><span class="who">${esc(S.workers[x.workerId]?.name||"Painter")}</span><span class="amt">${money(x.amount)}</span>
     <span class="meta">${dayLabel(x)}${x.clientId&&S.clients[x.clientId]?` · ${esc(S.clients[x.clientId].name)}`:""}</span><span class="meta r">${niceDate(x.date)}</span></button>`).join(""):`<div class="empty">Days you log show here.</div>`}</div>`;
   fab("+ Log work day","new-workday");
-  $("#addWorker").onclick=()=>{ workerDraft={id:uid("wkr_"),isNew:true,name:"",dayRate:"",trackingFrom:todayISO(),active:true,notes:""}; go("workerEdit"); };
+  $("#addWorker").onclick=()=>{ workerDraft={id:uid("wkr_"),isNew:true,name:"",dayRate:"",trackingFrom:todayISO(),active:true,notes:"",currency:activeCur()}; go("workerEdit"); };
 }
 
 function renderWorker(app){
@@ -2085,7 +2087,7 @@ const jobName = cid => cid ? (S.clients[cid]?.name||"Client removed") : "Not lin
 function crewJobs(){
   const rows={};
   const row=(wid,cid)=>{ const k=wid+"|"+(cid||""); return rows[k]=rows[k]||{workerId:wid,clientId:cid||"",days:0,earned:0,mats:0,paidMe:0,paidClient:0,first:"",last:"",docs:new Set()}; };
-  Object.values(S.workDays).forEach(x=>{ const w=S.workers[x.workerId]; if(!countsDay(x,w)) return;
+  Object.values(S.workDays).forEach(x=>{ const w=S.workers[x.workerId]; if(workerCur(w)!==activeCur()||!countsDay(x,w)) return;
     const r=row(x.workerId,x.clientId); r.days+=x.portion; r.earned+=x.amount; if(!r.first||x.date<r.first) r.first=x.date; if(x.date>r.last) r.last=x.date; if(x.documentId) r.docs.add(x.documentId); });
   allExpenses().forEach(e=>{ const w=S.workers[e.workerId]; if(!countsPay(e,w)) return;
     const r=row(e.workerId,e.clientId); if(e.method==="Paid by client") r.paidClient+=e.amount; else r.paidMe+=e.amount; if(e.date>r.last) r.last=e.date; if(e.documentId) r.docs.add(e.documentId); });
