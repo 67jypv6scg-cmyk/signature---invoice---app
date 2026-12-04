@@ -390,6 +390,75 @@ body.login-mode .wrap{background:none;border:0;padding:0 0 40px}
   .listbar .pills{flex-wrap:wrap;overflow:visible;margin:0;padding:0}
   .c-name{font-size:1rem}
 }
+/* ================= Signature redesign (stage 3: detail pages, region switch, settings) ================= */
+/* agreed colour tweaks: brighter small text, cards outlined on the panel, cream-outline summary box, lighter input boxes */
+:root{--muted:#EEDDEB;--line:rgba(201,162,214,.5)}
+.card,.list,.stat,.qcard,.chart,.wk-card,.cp-keep{background:var(--panel);border-color:var(--line)}
+.list.cards .row{background:var(--panel)}
+.list.cards .row:hover{background:#573457}
+@media (min-width:700px){.list.cards{background:var(--panel)}.list.cards .row{background:none}}
+.stat.hero{background:transparent;border:1.5px solid var(--fg);color:var(--fg)}
+.stat.hero .label,.stat.hero .sub{opacity:1}
+input,select,textarea{background:#5A3859;border:1px solid #C9A2D6;color:var(--fg)}
+input::placeholder,textarea::placeholder{color:#D3BCD5}
+.search{background-color:#5A3859}
+/* the South Africa / UK switch */
+.region{display:inline-grid;grid-template-columns:1fr 1fr;padding:3px;gap:3px;border:1px solid var(--edge);border-radius:99px;background:#3A1E3A;margin:0 0 14px;max-width:100%}
+.region button{border:0;background:none;color:var(--fg);border-radius:99px;padding:6px 14px 6px 6px;min-height:38px;display:flex;align-items:center;gap:8px;font-family:var(--font-caps);font-weight:600;font-size:12px;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
+.region .rg-cur{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);font-family:var(--font-ui);font-size:13px;letter-spacing:0;text-transform:none}
+.region button[aria-pressed="true"]{background:#6B4C8C}
+.region button[aria-pressed="true"] .rg-cur{background:var(--fg);color:#3A1E3A;border-color:var(--fg)}
+.archive-note{margin:-6px 0 14px;padding:8px 12px;border-left:3px solid var(--warn);background:rgba(201,74,10,.14);border-radius:0 8px 8px 0;font-size:.88rem;color:var(--fg)}
+/* section headings inside cards */
+.card>h2,.card>div>h2{font-family:var(--font-caps);font-size:.95rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase}
+.card>h2{padding-bottom:8px;border-bottom:1px solid var(--line)}
+.kv dt{font-family:var(--font-caps);font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;padding-top:2px}
+/* quote / invoice header */
+.dhero{display:grid;gap:12px;padding:14px 16px;margin-bottom:12px;border:1px solid var(--edge);border-radius:var(--r);background:linear-gradient(135deg,rgba(107,76,140,.45),rgba(58,30,58,.35))}
+.dh-kind{font-family:var(--font-caps);font-size:.78rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.dhero .dh-no{font-family:var(--font-caps);font-size:1.75rem;line-height:1.15;letter-spacing:.03em;overflow-wrap:anywhere}
+.dh-meta{margin:4px 0 0;color:var(--muted);font-size:.92rem}
+.dh-side{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;border-top:1px solid var(--line);padding-top:10px}
+.dh-amt{text-align:right;display:grid}
+.dh-amt b{font-size:1.45rem;font-variant-numeric:tabular-nums;line-height:1.2}
+@media (min-width:700px){
+  .dhero{grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:18px 22px}
+  .dhero .dh-no{font-size:2.3rem}
+  .dh-side{flex-direction:column;align-items:flex-end;border-top:0;border-left:1px solid var(--line);padding:0 0 0 22px}
+  .dh-amt b{font-size:1.7rem}
+}
+.seg.subtabs{border-bottom:1px solid var(--edge);gap:4px}
+.seg.subtabs button{font-family:var(--font-caps);font-size:13px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);border-radius:9px 9px 0 0}
+.seg.subtabs button[aria-selected="true"]{color:var(--fg);background:rgba(107,76,140,.55);box-shadow:inset 0 -3px 0 var(--action)}
+/* work lines and totals */
+.item{background:rgba(58,30,58,.4);border-color:var(--line);border-radius:10px;padding:12px}
+.item-no{font-family:var(--font-caps);font-size:.75rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.totals{background:rgba(58,30,58,.4);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.totals .big{font-size:1.2rem;border-top:1px solid var(--fg)}
+.docbar{justify-content:space-between;align-items:center}
+.docbar .ab-fig{display:grid;line-height:1.2}
+.docbar .ab-fig b{font-size:1.15rem;font-variant-numeric:tabular-nums}
+@media (min-width:700px){.docbar{justify-content:center;gap:28px}.docbar .ab-fig{text-align:right}}
+/* history timeline */
+.hist div{position:relative;padding:10px 0 12px;border-bottom:0}
+.hist div:not(:last-child)::after{content:"";position:absolute;left:4px;top:24px;bottom:-6px;width:2px;background:var(--line)}
+.hist .dot{background:var(--edge);box-shadow:0 0 0 3px var(--panel)}
+.hist .dot.pay{background:var(--action)}
+/* client page */
+.chero{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.c-av{flex:none;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:#6B4C8C;border:1px solid var(--edge);font-family:var(--font-caps);font-weight:700;font-size:1.2rem;letter-spacing:.04em}
+.chero h1{overflow-wrap:anywhere}
+.c-acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin-bottom:14px;max-width:480px}
+.c-acts .btn{justify-content:center}
+.grid3 .stat b{font-size:1.1rem}
+@media (max-width:420px){.grid3 .stat{padding:10px}.grid3 .stat b{font-size:1rem}}
+/* settings */
+.set-jump{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -14px 14px;padding:0 14px}
+.set-jump::-webkit-scrollbar{display:none}
+.set-jump a{flex:0 0 auto;color:var(--fg);text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-family:var(--font-caps);font-size:12px;letter-spacing:.05em;text-transform:uppercase}
+.set-jump a:hover{border-color:var(--edge);background:var(--accent-soft)}
+@media (min-width:700px){.set-jump{flex-wrap:wrap;margin:0 0 16px;padding:0}}
+.card[id^="set-"]{scroll-margin-top:12px}
 </style>
 </head>
 <body>
@@ -769,6 +838,7 @@ function render(){
   const app=$("#app"); app.oninput=app.onchange=null;
   document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===tab?"page":"false"));
   document.querySelector(".fab")?.remove();
+  document.body.classList.toggle("uk-mode", ui.region==="UK" && !restricted());
   (SCREENS[screen]||SCREENS.home)(app);
 }
 function onGlobalClick(e){
@@ -800,10 +870,10 @@ function banner(){ return ""; }
 function regionToggle(){
   if(restricted()) return ""; // the admin only ever sees South Africa
   const uk=ui.region==="UK";
-  return `<div class="pills" style="margin-bottom:10px">
-    <button class="pill" data-act="region" data-v="ZA" aria-pressed="${!uk}">South Africa · R</button>
-    <button class="pill" data-act="region" data-v="UK" aria-pressed="${uk}">UK archive · £</button>
-  </div>`;
+  return `<div class="region" role="group" aria-label="Which books to show">
+    <button data-act="region" data-v="ZA" aria-pressed="${!uk}"><span class="rg-cur" aria-hidden="true">R</span>South Africa</button>
+    <button data-act="region" data-v="UK" aria-pressed="${uk}"><span class="rg-cur" aria-hidden="true">£</span>UK archive</button>
+  </div>${uk?`<p class="archive-note">You're looking at your UK records, in pounds. South African work stays on the other side.</p>`:""}`;
 }
 const loading = (...cols) => cols.some(c=>!S.ready[c]);
 
@@ -828,11 +898,7 @@ function renderHome(app){
   const name=(S.settings.owner||"").split(" ")[0]||"there";
   app.innerHTML=`
   <div class="top"><div>${S.settings.logo?`<img class="brandlogo" src="${S.settings.logo}" alt="${esc(S.settings.bizName)}">`:`<div class="brand">Signature</div>`}<div class="sub" style="margin-top:6px">Hello ${esc(name)} · ${niceDate(today)}</div></div></div>
-  ${restricted()?"":`<div class="pills" style="margin-bottom:12px">
-    <button class="pill" data-act="region" data-v="ZA" aria-pressed="${!uk}">South Africa · R</button>
-    <button class="pill" data-act="region" data-v="UK" aria-pressed="${uk}">UK archive · £</button>
-  </div>`}
-  ${uk?`<p class="sub" style="margin:0 0 10px">Showing your UK figures (archive). Nothing new is added here.</p>`:""}
+  ${regionToggle()}
   ${banner()}
   ${loading("invoices","expenses")?`<div class="empty">Loading your figures…</div>`:`
   <div class="stats">
@@ -903,10 +969,19 @@ function renderClient(app){
   const s=clientStats(params.id);
   const rows=s.mine.map(i=>({...i,_s:statusOf(i),_t:totals(i)})).sort((a,b)=>b.date.localeCompare(a.date));
   const pays=allPayments().filter(p=>p.clientId===params.id).sort((a,b)=>b.date.localeCompare(a.date));
+  const initials=(c.name||"?").split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join("").toUpperCase();
+  const wa=c.phone?waNumber(c.phone,(c.currency||"GBP")==="GBP"?"44":"27"):"";
   app.innerHTML=`
   <div class="top">${backBtn("Clients")}<button class="btn small" id="edit">Edit</button></div>
-  <h1>${esc(c.name)}</h1>
-  <p class="sub" style="margin:4px 0 14px">${s.last?`Last job ${niceDate(s.last)}`:"No jobs yet"}${c.source?` · Found you via ${esc(c.source)}`:""}${s.h?` · Client since ${new Date(s.h.first+"T12:00").getFullYear()}`:""}</p>
+  <div class="chero">
+    <span class="c-av" aria-hidden="true">${esc(initials)}</span>
+    <div style="min-width:0"><h1>${esc(c.name)}</h1>
+    <p class="sub" style="margin:2px 0 0">${s.last?`Last job ${niceDate(s.last)}`:"No jobs yet"}${c.source?` · Found you via ${esc(c.source)}`:""}${s.h?` · Client since ${new Date(s.h.first+"T12:00").getFullYear()}`:""}</p></div>
+  </div>
+  ${c.phone||c.email?`<div class="c-acts">
+    ${c.phone?`<a class="btn" href="tel:${esc(c.phone.replace(/[^\d+]/g,""))}">Call</a><a class="btn" target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}">WhatsApp</a>`:""}
+    ${c.email?`<a class="btn" href="mailto:${esc(c.email)}">Email</a>`:""}
+  </div>`:""}
   ${s.h?`<div class="info" style="margin-bottom:14px">2020–2024: ${s.h.count} invoice${s.h.count===1?"":"s"} worth ${money0(s.h.invoiced)} in your previous app (${ukDate(s.h.first)} to ${ukDate(s.h.last)}). Lifetime total ${money0(s.lifetime)}.</div>`:""}
   <div class="grid3" style="margin-bottom:14px">
     <div class="stat"><span class="label">Invoiced</span><b>${money0(s.invoiced)}</b></div>
@@ -926,7 +1001,12 @@ function renderClient(app){
       const rows=crewJobs().filter(r=>r.clientId===params.id);
       return `<div class="info" style="margin-bottom:14px">Team on this client's jobs: ${fmtDays(days)}, costing ${money(cost)}.</div>${rows.length?`<div class="card">${jobCrewTable(rows,true)}</div>`:""}`; })()}
   <div class="sect"><h2>Quotes &amp; invoices</h2><span class="sub">${rows.length}</span></div>
-  <div class="list">${rows.length?rows.map(i=>`<button class="row" data-act="doc" data-v="${i.id}"><span class="who">${esc(i.number)}${i.type==="quote"?" · Quote":""}</span><span class="amt">${money(i._t.total)}</span><span class="meta">${ukDate(i.date)}${i._t.due&&i.type==="invoice"&&i._s!=="draft"?` · ${money(i._t.due)} left`:""}</span>${pill(i._s)}</button>`).join(""):`<div class="empty">Nothing yet.</div>`}</div>
+  <div class="list cards">${rows.length?`<div class="dhead" aria-hidden="true"><span>No.</span><span>Type</span><span>Date</span><span>Status</span><span>Total</span></div>`+rows.map(i=>`<button class="row drow" data-act="doc" data-v="${i.id}">
+      <span class="d-no">${esc(i.number)}</span>
+      <span class="d-cli">${i.type==="quote"?"Quote":"Invoice"}</span>
+      <span class="d-date">${ukDate(i.date)}</span>
+      <span class="d-st">${pill(i._s)}</span>
+      <span class="d-amt">${money(i._t.total)}${i._t.due&&i.type==="invoice"&&i._s!=="draft"?`<span class="d-sub">${money(i._t.due)} left</span>`:""}</span></button>`).join(""):`<div class="empty">Nothing yet.</div>`}</div>
   ${pays.length?`<div class="sect"><h2>Payments received</h2><span class="sub">${money(s.paid)}</span></div><div class="list">${pays.map(p=>`<button class="row" data-act="doc" data-v="${p.invId}"><span class="who">${money(p.amount)}</span><span class="meta r">${niceDate(p.date)}</span><span class="meta">${esc(p.number)} · ${esc(p.method||"")}</span></button>`).join("")}</div>`:""}`;
   $("#edit").onclick=()=>{ clientDraft={id:params.id,notes:"",source:"",...c}; go("clientEdit"); };
   const copy=(t,msg)=>{ navigator.clipboard?.writeText(t).then(()=>toast(msg),()=>toast(t)); };
@@ -1005,10 +1085,20 @@ function newDoc(type,client){ draft=blankDoc(type,client); go("doc"); }
 function openDoc(id){ draft={id,...JSON.parse(JSON.stringify(S.invoices[id]))}; norm(draft); go("doc"); }
 
 function docHead(d,v){
-  const word=d.type==="quote"?"Quote":"Invoice";
+  const word=d.type==="quote"?"Quote":"Invoice", t=totals(d), isQ=d.type==="quote";
   return `<div class="top">${backBtn()}<button class="btn small primary" id="save">Save</button></div>
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px"><h1>${d.isNew?"New "+word.toLowerCase():word+" "+esc(d.number)}</h1>${d.isNew?"":pill(statusOf(d))}</div>
-  <div class="seg" role="tablist">${[["edit","Edit"],["preview","Preview"],["history","History"]].map(([k,l])=>`<button role="tab" data-view="${k}" aria-selected="${v===k}">${l}</button>`).join("")}</div>`;
+  <div class="dhero">
+    <div class="dh-main">
+      <span class="dh-kind">${d.isNew?"New "+word.toLowerCase():word}</span>
+      <h1 class="dh-no">${d.isNew?esc(d.number||word):esc(d.number)}</h1>
+      <p class="dh-meta">${esc(d.client.name||"No client yet")}${d.date?` · ${ukDate(d.date)}`:""}${d.due?` · ${isQ?"valid until":"due"} ${ukDate(d.due)}`:""}</p>
+    </div>
+    <div class="dh-side">
+      ${d.isNew?pill("draft"):pill(statusOf(d))}
+      <span class="dh-amt"><span class="label">${isQ?"Quote total":"Balance due"}</span><b id="dh-amt">${money(isQ?t.total:t.due)}</b></span>
+    </div>
+  </div>
+  <div class="seg subtabs" role="tablist">${[["edit","Edit"],["preview","Preview"],["history","History"]].map(([k,l])=>`<button role="tab" data-view="${k}" aria-selected="${v===k}">${l}</button>`).join("")}</div>`;
 }
 function bindDocHead(app){
   $("#save").onclick=()=>saveDoc(true);
@@ -1050,6 +1140,7 @@ function renderDoc(app){
     <h2>Work</h2>
     ${d.items.map((it,i)=>`
     <div class="item">
+      <span class="item-no">Line ${i+1}</span>
       <label class="field"><span class="label">Description</span><textarea id="f-desc-${i}" data-i="${i}" data-f="desc" rows="3" placeholder="One line per task, e.g. Paint bathroom ceiling">${esc(it.desc)}</textarea></label>
       <div class="item-nums">
         <label class="field"><span class="label">Rate ${curSym()}</span><input id="f-rate-${i}" data-i="${i}" data-f="rate" inputmode="decimal" value="${esc(it.rate)}"></label>
@@ -1098,7 +1189,10 @@ function renderDoc(app){
       ${d.clientId&&S.clients[d.clientId]?`<button class="btn" data-act="client" data-v="${d.clientId}">Client</button>`:""}
     </div>
     ${d.isNew?"":`<button class="btn danger" id="del">Delete</button>`}
-  </div>`;
+  </div>
+  <div style="height:72px"></div>
+  <div class="actionbar docbar"><span class="ab-fig"><span class="label">${isQ?"Total":"Balance due"}</span><b id="ab-amt"></b></span><button class="btn primary" id="save2">Save ${isQ?"quote":"invoice"}</button></div>`;
+  $("#save2").onclick=()=>saveDoc(true);
   $("#f-status").value=d.status==="paid"?"sent":d.status;
   drawTotals();
   app.oninput=onDocInput; app.onchange=onDocInput;
@@ -1252,6 +1346,8 @@ function crewSummaryHTML(d,f){
 function drawCrewSummary(){ const el=$("#cp-sum"); if(el&&draft) el.innerHTML=crewSummaryHTML(draft); }
 function drawTotals(){
   const t=totals(draft), isQ=draft.type==="quote";
+  const da=$("#dh-amt"); if(da) da.textContent=money(isQ?t.total:t.due);
+  const ab=$("#ab-amt"); if(ab) ab.textContent=money(isQ?t.total:t.due);
   $("#totals").innerHTML=`<div><span>Subtotal</span><span>${money(t.sub)}</span></div>
     ${draft.vatOn?`<div><span>VAT (${esc(draft.vatRate)}%)</span><span>${money(t.vat)}</span></div>`:""}
     <div${isQ?' class="big"':''}><span>Total</span><span>${money(t.total)}</span></div>
@@ -1351,7 +1447,8 @@ function sheetHTML(inv){
     <div class="sh-thanks brk">${za?"Thank you for your custom.":esc(st.thanks)}</div>
   </div>`;
 }
-function waNumber(p){ let n=(p||"").replace(/[^\d+]/g,""); if(n.startsWith("+")) n=n.slice(1); else if(n.startsWith("00")) n=n.slice(2); else if(n.startsWith("0")) n="44"+n.slice(1); return n; }
+// a local number (starting 0) gets the country code of the books it belongs to: 27 for South Africa, 44 for the UK archive
+function waNumber(p,cc="27"){ let n=(p||"").replace(/[^\d+]/g,""); if(n.startsWith("+")) n=n.slice(1); else if(n.startsWith("00")) n=n.slice(2); else if(n.startsWith("0")) n=cc+n.slice(1); return n; }
 function sendMessage(d){
   const st=S.settings, t=totals(d), isQ=d.type==="quote", first=(d.client.name||"").split(/[ &]/)[0];
   const me=(st.owner||"").split(" ")[0];
@@ -1376,7 +1473,7 @@ function renderPreview(app){
   <div class="card" id="sendCard" style="margin-top:16px">
     <h2>WhatsApp to ${esc(d.client.name||"client")}</h2>
     <ol class="sub" style="margin:0;padding-left:18px;display:grid;gap:2px"><li>Copy the message, then tap Share PDF and pick WhatsApp and the client. Paste the message with it.</li><li>Or open WhatsApp with the message filled in, then attach the downloaded PDF.</li></ol>
-    <label class="field"><span class="label">WhatsApp number</span><input id="wa-num" type="tel" value="${esc(phone)}" placeholder="07… or +44…"></label>
+    <label class="field"><span class="label">WhatsApp number</span><input id="wa-num" type="tel" value="${esc(phone)}" placeholder="${docCur(d)==="GBP"?"07… or +44…":"082… or +27…"}"></label>
     <label class="field"><span class="label">Message</span><textarea id="wa-msg" class="msgbox">${esc(sendMessage(d))}</textarea></label>
     <div class="btns">
       <button class="btn" id="copyMsg">Copy message</button>
@@ -1403,7 +1500,7 @@ function renderPreview(app){
   <div class="actionbar"><button class="btn" id="pdf">Download PDF</button><button class="btn primary" id="toSend">Send</button></div>`;
   fitSheet(); bindDocHead(app);
   const link=$("#wa-link");
-  const upd=()=>{ const n=waNumber($("#wa-num").value); link.href=`https://wa.me/${n}?text=${encodeURIComponent($("#wa-msg").value)}`; };
+  const upd=()=>{ const n=waNumber($("#wa-num").value, docCur(d)==="GBP"?"44":"27"); link.href=`https://wa.me/${n}?text=${encodeURIComponent($("#wa-msg").value)}`; };
   upd(); $("#wa-num").oninput=upd; $("#wa-msg").oninput=upd;
   $("#pdf").onclick=()=>makePdf(d,$("#pdf")); $("#pdf2").onclick=()=>makePdf(d,$("#pdf2"));
   $("#sharePdf").onclick=async()=>{ const ok=await makePdf(d,$("#sharePdf"),true); if(ok){ if(d.status==="draft") d.status="sent"; logHistory(d,"PDF shared"); saveDoc(false,true); } };
@@ -1941,39 +2038,45 @@ function renderSettings(app){
   const f=(k,label,attrs="")=>`<label class="field"><span class="label">${label}</span><input id="s-${k}" data-s="${k}" value="${esc(s[k])}" ${attrs}></label>`;
   app.innerHTML=`
   <div class="top">${backBtn("Money")}<button class="btn small primary" id="save">Save</button></div>
-  <h1 style="margin-bottom:12px">Business details</h1>
-  ${banner()}
-  <div class="card"><h2>Business</h2>
+  <h1 style="margin-bottom:4px">Business details</h1>
+  <p class="sub" style="margin:0 0 14px">What goes on your quotes and invoices. Only your login can see this page.</p>
+  <nav class="set-jump" aria-label="Sections">${[["biz","Business"],["logo","Logo"],["bank","UK bank"],["num","Numbering"],["tax","Tax"],["dep","Deposit"],["terms","Terms"]].map(([k,l])=>`<a href="#set-${k}">${l}</a>`).join("")}</nav>
+  <div class="card" id="set-biz"><h2>Business</h2>
     ${f("bizName","Business name")}${f("owner","Your name")}
     <label class="field"><span class="label">Address</span><textarea id="s-address" data-s="address" rows="3">${esc(s.address)}</textarea></label>
     <div class="grid2 stack">${f("phone","Phone")}${f("email","Email",'type="email"')}</div>
   </div>
-  <div class="card"><h2>Logo &amp; colour</h2>
+  <div class="card" id="set-logo"><h2>Logo &amp; colour</h2>
     <div>${s.logo?`<img class="logo-preview" src="${s.logo}" alt="Your logo">`:`<span class="sub">No logo uploaded, so your business name is written in script.</span>`}</div>
     <div class="btns"><label class="btn small" for="s-logo">Upload logo</label><input id="s-logo" type="file" accept="image/png,image/jpeg,image/webp" hidden>${s.logo?`<button class="btn small" id="rmlogo">Remove logo</button>`:""}</div>
     <label class="field" style="max-width:160px"><span class="label">Top bar colour</span><input id="s-brandColor" data-s="brandColor" type="color" value="${esc(s.brandColor)}" style="height:42px;padding:4px"></label>
   </div>
-  <div class="card"><h2>Bank details on invoices</h2>
+  <div class="card" id="set-bank"><h2>UK bank details</h2>
+    <p class="sub" style="margin:0">Only printed on UK archive invoices. They never appear on South African quotes or invoices.</p>
     ${f("payee","Payee name")}<div class="grid2">${f("account","Account number",'inputmode="numeric"')}${f("sortCode","Sort code")}</div>
   </div>
-  <div class="card"><h2>Numbering &amp; dates</h2>
+  <div class="card" id="set-num"><h2>Numbering &amp; dates</h2>
     <div class="grid2">${f("invPrefix","Invoice prefix")}${f("quotePrefix","Quote prefix")}
     ${f("dueDays","Invoice due after (days, 0 = none)",'inputmode="numeric"')}${f("quoteDays","Quotes valid for (days)",'inputmode="numeric"')}</div>
   </div>
-  <div class="card"><h2>Tax</h2>
+  <div class="card" id="set-tax"><h2>Tax (UK archive)</h2>
     <label class="field"><span class="label">Quarterly periods</span><select id="s-quarters" data-s="quarters">
       <option value="standard" ${s.quarters==="standard"?"selected":""}>Standard: 6 Apr, 6 Jul, 6 Oct, 6 Jan</option>
       <option value="calendar" ${s.quarters==="calendar"?"selected":""}>Calendar: 1 Apr, 1 Jul, 1 Oct, 1 Jan</option></select></label>
     <label class="check"><input type="checkbox" id="s-vatOn" data-s="vatOn" ${s.vatOn?"checked":""}> I'm VAT registered. Add VAT at ${f("vatRate","","inputmode=\"decimal\" style=\"width:64px\"").replace(/<label class="field"><span class="label"><\/span>|<\/label>/g,"")}% to new documents</label>
   </div>
-  <div class="card"><h2>Deposit</h2>
+  <div class="card" id="set-dep"><h2>Deposit</h2>
     <label class="check"><input type="checkbox" id="s-depositOn" data-s="depositOn" ${s.depositOn?"checked":""}> Ask for a deposit on new quotes and invoices</label>
     ${f("depositPct","Deposit %",'inputmode="decimal" style="max-width:120px"')}
   </div>
-  <div class="card"><h2>Default notes &amp; terms</h2>
+  <div class="card" id="set-terms"><h2>Default notes &amp; terms</h2>
     <textarea id="s-notes" data-s="notes" rows="9">${esc(s.notes)}</textarea>
     ${f("thanks","Footer line")}
-  </div>`;
+  </div>
+  <div style="height:72px"></div>
+  <div class="actionbar"><button class="btn primary" id="save2">Save details</button></div>`;
+  $("#save2").onclick=saveSettings;
+  app.querySelectorAll(".set-jump a").forEach(a=>a.onclick=e=>{ e.preventDefault(); const t=$(a.getAttribute("href")); if(t) scrollTo({top:t.getBoundingClientRect().top+scrollY-12,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}); });
   app.oninput=app.onchange=e=>{ const k=e.target.dataset.s; if(k) s[k]=e.target.type==="checkbox"?e.target.checked:e.target.value; };
   $("#s-logo").onchange=e=>{ const file=e.target.files[0]; if(!file) return; const img=new Image(), rd=new FileReader();
     rd.onload=()=>{ img.onload=()=>{ const k=Math.min(1,600/img.width,240/img.height); const c=document.createElement("canvas"); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k); const g=c.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,c.width,c.height); g.drawImage(img,0,0,c.width,c.height); s.logo=c.toDataURL("image/jpeg",0.9); saveSettings(); }; img.src=rd.result; };
