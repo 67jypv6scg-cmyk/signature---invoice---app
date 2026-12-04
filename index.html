@@ -326,7 +326,9 @@ function directPayments(){
 }
 const S = {settings:{...DEFAULT_SETTINGS}, invoices:{}, clients:{}, expenses:{}, items:{}, workers:{}, workDays:{}, ready:{invoices:false,clients:false,expenses:false,items:false}};
 const COLS=["invoices","clients","expenses","items"];
-let sb=null, user=null, downloads=true, assets=true, sampler=null, mode="loading";
+let sb=null, user=null, downloads=true, assets=true, sampler=null, mode="loading", role="owner";
+// the admin role is South-Africa-only: it never sees the UK side or business/banking settings
+const restricted = () => role !== "owner";
 let tab="home", screen="home", params={}, stack=[];
 let ui = {invFilter:"all", quoteFilter:"all", cliSort:"recent", q:"", expQ:"", taxYear:null, region:"ZA"};
 let draft=null, clientDraft=null, expDraft=null, settingsDraft=null;
@@ -483,6 +485,8 @@ async function loadAll(){
   S.settings={...DEFAULT_SETTINGS,...(settings[0]?.data||{})};
   S.history={byTaxYear:Object.fromEntries(hist.map(h=>[h.tax_year,{received:+h.received,invoiced:+h.invoiced,invoices:h.invoices}]))};
   S.ready={invoices:true,clients:true,expenses:true,items:true};
+  try{ const {data:m}=await sb.from("app_members").select("role").maybeSingle(); role = m?.role || "owner"; }catch(e){ role="owner"; }
+  if(restricted()) ui.region="ZA";
   lastLoad=Date.now();
 }
 function chk({error}){ if(error) throw new Error(error.message); }
@@ -626,6 +630,7 @@ function setTab(t){ if(guardLeave(()=>setTab(t))) return; tab=t; stack=[]; scree
 const backBtn = (label="Back") => `<button class="btn small" data-act="back">← ${label}</button>`;
 
 function render(){
+  if(restricted()) ui.region="ZA"; // the admin is locked to the South African side
   // a document renders in its own currency; all other screens use the active (toggled) currency
   CUR = (screen==="doc" && draft) ? (draft.currency||"GBP") : activeCur();
   const app=$("#app"); app.oninput=app.onchange=null;
@@ -660,6 +665,7 @@ function fab(label,act){ const b=document.createElement("button"); b.className="
 function banner(){ return ""; }
 // the South Africa / UK switch, shown on the list screens so you can flip without going Home
 function regionToggle(){
+  if(restricted()) return ""; // the admin only ever sees South Africa
   const uk=ui.region==="UK";
   return `<div class="pills" style="margin-bottom:10px">
     <button class="pill" data-act="region" data-v="ZA" aria-pressed="${!uk}">South Africa · R</button>
@@ -689,10 +695,10 @@ function renderHome(app){
   const name=(S.settings.owner||"").split(" ")[0]||"there";
   app.innerHTML=`
   <div class="top"><div>${S.settings.logo?`<img class="brandlogo" src="${S.settings.logo}" alt="${esc(S.settings.bizName)}">`:`<div class="brand">Signature</div>`}<div class="sub" style="margin-top:6px">Hello ${esc(name)} · ${niceDate(today)}</div></div></div>
-  <div class="pills" style="margin-bottom:12px">
+  ${restricted()?"":`<div class="pills" style="margin-bottom:12px">
     <button class="pill" data-act="region" data-v="ZA" aria-pressed="${!uk}">South Africa · R</button>
     <button class="pill" data-act="region" data-v="UK" aria-pressed="${uk}">UK archive · £</button>
-  </div>
+  </div>`}
   ${uk?`<p class="sub" style="margin:0 0 10px">Showing your UK figures (archive). Nothing new is added here.</p>`:""}
   ${banner()}
   ${loading("invoices","expenses")?`<div class="empty">Loading your figures…</div>`:`
@@ -832,7 +838,7 @@ function docList(app,type){
   };
   const amt=i=>!isQ&&f==="owed"?i._t.due:i._t.total;
   app.innerHTML=`
-  <div class="top"><h1>${isQ?"Quotes":"Invoices"}</h1><button class="btn small" data-act="go" data-v="settings" aria-label="Settings">⚙ Settings</button></div>
+  <div class="top"><h1>${isQ?"Quotes":"Invoices"}</h1>${restricted()?"":`<button class="btn small" data-act="go" data-v="settings" aria-label="Settings">⚙ Settings</button>`}</div>
   ${regionToggle()}
   ${banner()}
   ${isQ?`<div class="pills">${filters.map(([k,l])=>`<button class="pill" data-f="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}</div>`
@@ -1362,12 +1368,12 @@ function renderMore(app){
     ${item("go","setaside",'<path d="M12 3v18M5 8h14M7 8l-3 7h6zM17 8l-3 7h6z"/>',"Retention &amp; review","Balances you're not counting as owed: retention, queries, write-offs")}
     ${item("go","team",'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.2.6 3.5 2.6 3.5 6"/>',"Team","Days worked, what you owe and pay your painters")}
   </div>
-  <div class="sect"><h2>Settings</h2></div>
+  ${restricted()?"":`<div class="sect"><h2>Settings</h2></div>
   <div class="list menu">
     ${item("go","settings",'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',"Business details","Logo, bank, numbering, terms, VAT")}
     ${uk?item("go","income",'<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M8 13h8M8 17h8M12 11v8"/>',"Accounting pack","Excel workbook for your accountant, by tax year"):""}
     ${item("go","backup",'<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',"Export &amp; backup","Spreadsheets of everything, for your accountant")}
-  </div>
+  </div>`}
   <div class="btns" style="margin-top:18px;justify-content:space-between;align-items:center"><span class="sub">Signed in as ${esc(user?.email||"")}</span><button class="btn small" id="signout">Sign out</button></div>`;
   $("#signout").onclick=signOut;
 }
