@@ -658,6 +658,14 @@ function onGlobalClick(e){
 }
 function fab(label,act){ const b=document.createElement("button"); b.className="btn primary fab"; b.textContent=label; b.dataset.act=act; b.onclick=onGlobalClick; document.body.appendChild(b); }
 function banner(){ return ""; }
+// the South Africa / UK switch, shown on the list screens so you can flip without going Home
+function regionToggle(){
+  const uk=ui.region==="UK";
+  return `<div class="pills" style="margin-bottom:10px">
+    <button class="pill" data-act="region" data-v="ZA" aria-pressed="${!uk}">South Africa · R</button>
+    <button class="pill" data-act="region" data-v="UK" aria-pressed="${uk}">UK archive · £</button>
+  </div>`;
+}
 const loading = (...cols) => cols.some(c=>!S.ready[c]);
 
 /* ================= HOME ================= */
@@ -731,6 +739,7 @@ function renderClients(app){
   list.sort(sorts[ui.cliSort]||sorts.recent);
   app.innerHTML=`
   <div class="top"><h1>Clients</h1><span class="sub">${Object.keys(S.clients).length} on file</span></div>
+  ${regionToggle()}
   ${banner()}
   <input class="search" id="cli-q" type="search" placeholder="Search name, phone, email or address" value="${esc(ui.q)}">
   <div class="pills">${[["recent","Recent"],["name","A–Z"],["owed","Owes most"],["value","Best clients"],["past","Not used in a year"]].map(([k,l])=>`<button class="pill" data-sort="${k}" aria-pressed="${ui.cliSort===k}">${l}</button>`).join("")}</div>
@@ -823,6 +832,7 @@ function docList(app,type){
   const amt=i=>!isQ&&f==="owed"?i._t.due:i._t.total;
   app.innerHTML=`
   <div class="top"><h1>${isQ?"Quotes":"Invoices"}</h1><button class="btn small" data-act="go" data-v="settings" aria-label="Settings">⚙ Settings</button></div>
+  ${regionToggle()}
   ${banner()}
   ${isQ?`<div class="pills">${filters.map(([k,l])=>`<button class="pill" data-f="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}</div>`
        :`<div class="seg" role="tablist">${filters.map(([k,l])=>`<button role="tab" data-f="${k}" aria-selected="${f===k}">${l}</button>`).join("")}</div>`}
