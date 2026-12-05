@@ -1,8 +1,8 @@
 /* Signature invoicing app: keeps the app on this device so it opens with no signal.
    The page itself is always fetched fresh when there is a connection (so updates arrive straight away),
    and falls back to the saved copy when offline. Your books are not stored here: the page keeps them. */
-const CACHE="signature-app-v1";
-const CORE=["/","/index.html","/manifest.json","/ribbon.jpg","/ribbon-phone.jpg","/wordmark.png","/wordmark-black.png","/logo.png","/icon-ui.png","/icon-180.png","/icon-192.png","/icon-512.png",
+const CACHE="signature-app-v2";
+const CORE=["/","/index.html","/manifest.json","/ribbon-curl.jpg","/ribbon-curl-phone.jpg","/wordmark.png","/wordmark-black.png","/logo.png","/icon-ui.png","/icon-180.png","/icon-192.png","/icon-512.png",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",

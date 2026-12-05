@@ -646,6 +646,47 @@ body.login-mode .hdr-tools{display:none}
   .hdr-tools .hdr-gear svg{width:19px;height:19px}
 }
 .app-ver{margin:4px 0 0;text-align:center;color:var(--muted);font-size:.8rem}
+/* ================= Dec 2026 look: the curl ribbon, a black working sheet on an aubergine desk, curved folder tabs ================= */
+.hdr::before{top:0;bottom:0;height:auto;
+  background:radial-gradient(ellipse 46% 78% at 13% 86%,rgba(58,30,58,.9),rgba(58,30,58,0) 72%),url(/ribbon-curl-phone.jpg) 70% 45%/cover no-repeat}
+.hdr{padding-top:150px}
+@media (min-width:700px){
+  .hdr::before{background:radial-gradient(ellipse 38% 70% at 14% 88%,rgba(58,30,58,.85),rgba(58,30,58,0) 70%),url(/ribbon-curl.jpg) 100% 40%/cover no-repeat}
+  .hdr{padding-top:200px}
+}
+.hdr-tools{background:rgba(58,30,58,.6)}
+/* black sheet on an aubergine desk */
+body:not(.paper){background:#3A1E3A}
+body:not(.paper) .wrap{--bg:#16131A;--panel:#1B181F;--surface:#221E26;--line:rgba(201,162,214,.22);--muted:#D9CCD6;background:#1B181F;
+  border-color:rgba(201,162,214,.55);box-shadow:0 18px 40px rgba(0,0,0,.35),0 2px 0 rgba(0,0,0,.2)}
+.wrap{border-radius:18px!important}
+body:not(.paper) .card,body:not(.paper) .stat,body:not(.paper) .list,body:not(.paper) .qcard,body:not(.paper) .chart{background:#221E26;border-color:rgba(201,162,214,.24)}
+body:not(.paper) .stat.hero{background:transparent;border-color:#F5E9DC}
+body:not(.paper) .list.cards{background:none}
+body:not(.paper) .list.cards .row{background:#221E26;border-color:rgba(201,162,214,.24)}
+@media (min-width:700px){body:not(.paper) .list.cards{background:#221E26}body:not(.paper) .list.cards .row{background:none}}
+body:not(.paper) .yearhead{background:#1A171E}
+body:not(.paper) input,body:not(.paper) select,body:not(.paper) textarea{background:#2A262E;border-color:rgba(201,162,214,.45)}
+body:not(.paper) .search{background:#2A262E url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C9A2D6' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 13px center/17px}
+body:not(.paper) .region{background:#16131A;border-color:rgba(201,162,214,.45)}
+body:not(.paper) .dhero{background:linear-gradient(135deg,rgba(107,76,140,.32),rgba(33,29,37,.6));border-color:rgba(201,162,214,.45)}
+body:not(.paper) .item,body:not(.paper) .totals{background:#1A171E;border-color:rgba(201,162,214,.2)}
+body:not(.paper) .actionbar{background:#1B181F}
+body:not(.paper) .pill{border-color:rgba(201,162,214,.4)}
+/* folder tabs: rounded paper tabs; the open one is wider and lower, flowing into the sheet with long gentle shoulders */
+nav.tabs{gap:8px;padding:0 26px}
+nav.tabs button{flex:1 1 0;border-radius:18px 18px 0 0;height:44px;background:linear-gradient(#4A2C4E,#3B2340);border-color:rgba(201,162,214,.5);box-shadow:inset 0 1px 0 rgba(245,233,220,.08)}
+nav.tabs button[aria-current="page"]{--sheet:#1B181F;--ring:rgba(201,162,214,.55);--sh:26px;flex:1.35 1 0;background:var(--sheet);height:50px;overflow:visible;border-color:var(--ring);
+  border-radius:22px 22px 0 0;margin-bottom:-1px;padding-bottom:1px}
+body.paper nav.tabs button[aria-current="page"]{--sheet:#F7F0E8;--ring:#B89AC4}
+nav.tabs button[aria-current="page"]::before,nav.tabs button[aria-current="page"]::after{content:"";position:absolute;bottom:0;width:var(--sh);height:var(--sh);pointer-events:none}
+nav.tabs button[aria-current="page"]::before{left:calc(-1 * var(--sh));background:radial-gradient(circle at 0 0,transparent calc(var(--sh) - 1.5px),var(--ring) calc(var(--sh) - 1px),var(--ring) calc(var(--sh) - .2px),var(--sheet) calc(var(--sh) + .3px))}
+nav.tabs button[aria-current="page"]::after{right:calc(-1 * var(--sh));background:radial-gradient(circle at 100% 0,transparent calc(var(--sh) - 1.5px),var(--ring) calc(var(--sh) - 1px),var(--ring) calc(var(--sh) - .2px),var(--sheet) calc(var(--sh) + .3px))}
+@media (max-width:699px){
+  nav.tabs{gap:3px;padding:0 16px}
+  nav.tabs button{border-radius:13px 13px 0 0;height:38px;font-size:9.5px;letter-spacing:.02em;padding:0 2px}
+  nav.tabs button[aria-current="page"]{--sh:14px;flex:1.6 1 0;height:44px;border-radius:16px 16px 0 0;font-size:11.5px;letter-spacing:.05em}
+}
 </style>
 </head>
 <body>
@@ -1013,8 +1054,8 @@ addEventListener("online",async()=>{ netOffline=false; netBadge(); await flushOu
 addEventListener("offline",()=>{ netOffline=true; netBadge(); });
 
 /* ---- updates: tell whoever is using the app when a newer version has been put live ---- */
-const APP_VERSION="2026-12-05.4";
-const APP_NOTE="Settings and Dark/Light now sit together in one control at the top";
+const APP_VERSION="2026-12-05.5";
+const APP_NOTE="New ribbon, a black working page and curved folder tabs";
 let updShown=false;
 async function checkForUpdate(){
   if(updShown||!navigator.onLine) return;
