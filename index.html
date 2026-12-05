@@ -604,11 +604,24 @@ h2{font-size:1.12rem}
 .status{font-weight:700}
 .d-cli,.c-name{font-weight:700}
 @media (hover:hover){.set-nav a:hover{border-color:var(--edge);background:rgba(107,76,140,.45)}body.paper .set-nav a:hover{background:#EFE3F2;border-color:#B89AC4}}
+/* ================= offline badge and update bar ================= */
+.net-badge{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:14px;z-index:5;display:flex;align-items:center;gap:7px;padding:6px 12px 6px 9px;border-radius:99px;
+  border:1px solid rgba(245,233,220,.55);background:rgba(58,30,58,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#F5E9DC;font-size:12px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.net-badge[hidden]{display:none}
+.net-badge i{width:8px;height:8px;border-radius:50%;background:#C9A2D6;flex:none}
+.net-badge.off i{background:#F4A877}
+@media (min-width:700px){.net-badge{top:calc(18px + env(safe-area-inset-top,0px));left:28px}}
+.upd-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:60;width:min(560px,calc(100% - 24px));display:flex;align-items:center;gap:10px;
+  padding:12px 12px 12px 16px;border-radius:14px;background:#4E2D4E;border:1px solid #C9A2D6;color:#F5E9DC;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.upd-bar>div{flex:1;min-width:0;display:grid;gap:2px}
+.upd-bar b{font-family:var(--font-caps);font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.upd-bar span{font-size:13px;color:#EEDDEB}
+.upd-x{background:none;border:0;color:#EEDDEB;font:inherit;font-size:13px;font-weight:700;padding:8px 4px;cursor:pointer}
 </style>
 </head>
 <body>
 
-<header class="hdr"><button class="theme-tog" id="themeTog" type="button" role="switch" aria-checked="false" aria-label="Light pages"><span class="tt-opt tt-dark"><i></i>Dark</span><span class="tt-opt tt-light"><i></i>Light</span></button><div class="hdr-in"><img class="wm" src="/wordmark.png" alt="Signature Bespoke Decorating">
+<header class="hdr"><div class="net-badge" id="netBadge" hidden></div><button class="theme-tog" id="themeTog" type="button" role="switch" aria-checked="false" aria-label="Light pages"><span class="tt-opt tt-dark"><i></i>Dark</span><span class="tt-opt tt-light"><i></i>Light</span></button><div class="hdr-in"><img class="wm" src="/wordmark.png" alt="Signature Bespoke Decorating">
 <nav class="tabs" id="tabs">
   <button data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
   <button data-tab="invoices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>Invoices</button>
@@ -836,6 +849,7 @@ async function loadAll(){
   try{ const {data:m}=await sb.from("app_members").select("role").maybeSingle(); role = m?.role || "owner"; }catch(e){ role="owner"; }
   if(restricted()) ui.region="ZA";
   lastLoad=Date.now();
+  saveSnapshot();
 }
 function chk({error}){ if(error) throw new Error(error.message); }
 async function put(col,id,data){
@@ -864,15 +878,18 @@ async function put(col,id,data){
     if(doc.payments.length) chk(await sb.from("payments").upsert(doc.payments.map(p=>({id:p.id,document_id:id,date:p.date,amount:p.amount,method:p.method||"Bank transfer",note:p.note||""}))));
     S.invoices[id]=doc;
   }
+  saveSnapshot();
 }
 async function putWorkDays(rows){
   chk(await sb.from("work_days").upsert(rows.map(([id,x])=>({id,worker_id:x.workerId,date:x.date,portion:+x.portion||0,amount:r2(x.amount),client_id:nn(x.clientId),document_id:nn(x.documentId),notes:x.notes||"",kind:x.kind||"day",currency:x.currency||activeCur()}))));
   rows.forEach(([id,x])=>{ S.workDays[id]=x; });
+  saveSnapshot();
 }
 async function del(col,id){
   const table={clients:"clients",expenses:"expenses",items:"saved_items",invoices:"documents",workers:"workers",workDays:"work_days"}[col];
   chk(await sb.from(table).delete().eq("id",id));
   delete S[col][id];
+  saveSnapshot();
 }
 
 /* ---- receipts live in a private storage folder that only you can open ---- */
@@ -901,8 +918,86 @@ function liveRefresh(){ if(!LIVE.has(screen)) return; const y=scrollY; render();
 // pick up changes made on another device when the app comes back to the front
 document.addEventListener("visibilitychange",async()=>{
   if(document.visibilityState!=="visible"||!user||Date.now()-lastLoad<30e3) return;
+  if(outboxN){ await flushOutbox(); if(outboxN) return; }
   try{ await loadAll(); liveRefresh(); }catch(e){}
 });
+
+/* ================= offline: the app keeps working with no signal ================= */
+/* 1. a copy of your books is kept on this device, so the app opens and shows everything offline
+   2. changes made offline wait in an outbox on this device and are sent, in order, when the signal returns
+   3. the service worker (sw.js) keeps the app itself, its fonts and libraries on the device */
+const idb=(()=>{ let p; const open=()=>p||(p=new Promise((res,rej)=>{ const r=indexedDB.open("signature-offline",1); r.onupgradeneeded=()=>{ r.result.createObjectStore("kv"); r.result.createObjectStore("outbox",{autoIncrement:true}); }; r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }));
+  const tx=async(store,mode,fn)=>{ const db=await open(); return new Promise((res,rej)=>{ const t=db.transaction(store,mode); const out=fn(t.objectStore(store)); t.oncomplete=()=>res(out&&"result" in out?out.result:out); t.onerror=()=>rej(t.error); }); };
+  return {
+    get:k=>tx("kv","readonly",s=>s.get(k)), set:(k,v)=>tx("kv","readwrite",s=>{ s.put(v,k); }),
+    add:v=>tx("outbox","readwrite",s=>{ s.add(v); }),
+    all:async()=>{ const db=await open(); return new Promise((res,rej)=>{ const out=[]; const c=db.transaction("outbox").objectStore("outbox").openCursor(); c.onsuccess=()=>{ const cur=c.result; if(cur){ out.push([cur.key,cur.value]); cur.continue(); } else res(out); }; c.onerror=()=>rej(c.error); }); },
+    remove:k=>tx("outbox","readwrite",s=>{ s.delete(k); }),
+    count:()=>tx("outbox","readonly",s=>s.count())
+  }; })();
+let netOffline=!navigator.onLine, outboxN=0, flushing=false;
+const nativeFetch=window.fetch.bind(window);
+const isWrite=(url,method)=>/\/rest\/v1\//.test(url)&&method!=="GET"&&method!=="HEAD";
+// every database call goes through here: writes that can't reach the server are kept in the outbox and count as done
+async function offlineFetch(input,init={}){
+  const url=typeof input==="string"?input:input.url, method=((init.method||(typeof input!=="string"&&input.method))||"GET").toUpperCase();
+  if(!isWrite(url,method)) return nativeFetch(input,init);
+  const hdr={}; new Headers(init.headers||{}).forEach((v,k)=>{ hdr[k]=v; });
+  const item={url,method,headers:hdr,body:typeof init.body==="string"?init.body:null,at:Date.now()};
+  const queue=async()=>{ await idb.add(item); outboxN++; netOffline=!navigator.onLine||netOffline; netBadge(); return new Response("",{status:201}); };
+  if(outboxN>0) { const r=await queue(); flushOutbox(); return r; }   // keep changes in order behind anything still waiting
+  try{ return await nativeFetch(input,init); }
+  catch(e){ netOffline=true; return queue(); }
+}
+async function flushOutbox(){
+  if(flushing||!navigator.onLine) return; flushing=true;
+  try{
+    let token=null; try{ token=(await sb.auth.getSession()).data.session?.access_token; }catch(e){}
+    for(const [key,it] of await idb.all()){
+      const headers={...it.headers}; if(token) headers.authorization="Bearer "+token;
+      let res; try{ res=await nativeFetch(it.url,{method:it.method,headers,body:it.body}); }catch(e){ netOffline=true; break; }
+      if(res.status===401){ try{ await sb.auth.refreshSession(); token=(await sb.auth.getSession()).data.session?.access_token; }catch(e){} break; }
+      if(!res.ok) console.warn("Offline change refused by the server",res.status,await res.text().catch(()=>""),it);
+      await idb.remove(key); outboxN=Math.max(0,outboxN-1);
+    }
+    outboxN=await idb.count(); if(!outboxN){ netOffline=false; }
+  } finally { flushing=false; netBadge(); }
+}
+let snapT=null;
+function saveSnapshot(){ clearTimeout(snapT); snapT=setTimeout(()=>{ if(!user) return; idb.set("books:"+user.id,{at:Date.now(),role,S:{invoices:S.invoices,clients:S.clients,expenses:S.expenses,items:S.items,settings:S.settings,history:S.history,workers:S.workers,workDays:S.workDays}}).catch(()=>{}); },400); }
+async function loadSnapshot(){ const snap=user&&await idb.get("books:"+user.id).catch(()=>null); if(!snap) return false;
+  Object.assign(S,snap.S); S.ready={invoices:true,clients:true,expenses:true,items:true}; role=snap.role||"owner"; if(restricted()) ui.region="ZA"; return snap.at; }
+// a small badge on the ribbon: offline, or changes still waiting to be sent
+function netBadge(){ const el=$("#netBadge"); if(!el) return;
+  const off=!navigator.onLine||netOffline;
+  el.hidden=!off&&!outboxN;
+  el.className="net-badge"+(off?" off":"");
+  el.innerHTML=`<i></i>${off?"Offline":"Sending"}${outboxN?` · ${outboxN} change${outboxN===1?"":"s"} waiting`:off?" · your changes are kept":""}`; }
+addEventListener("online",async()=>{ netOffline=false; netBadge(); await flushOutbox(); if(user&&!outboxN){ try{ await loadAll(); liveRefresh(); }catch(e){} } });
+addEventListener("offline",()=>{ netOffline=true; netBadge(); });
+
+/* ---- updates: tell whoever is using the app when a newer version has been put live ---- */
+const APP_VERSION="2026-12-05.1";
+const APP_NOTE="New look, light and dark pages, new quote and invoice PDFs, works offline";
+let updShown=false;
+async function checkForUpdate(){
+  if(updShown||!navigator.onLine) return;
+  try{
+    const html=await (await nativeFetch("/index.html?check="+Date.now(),{cache:"no-store"})).text();
+    const v=(html.match(/const APP_VERSION="([^"]+)"/)||[])[1], note=(html.match(/const APP_NOTE="([^"]*)"/)||[])[1]||"";
+    if(!v||v===APP_VERSION) return;
+    updShown=true;
+    const el=document.createElement("div"); el.className="upd-bar"; el.setAttribute("role","status");
+    el.innerHTML=`<div><b>A new version of the app is ready</b>${note?`<span>${esc(note)}</span>`:""}</div><button class="btn primary small" id="updNow">Update now</button><button class="upd-x" aria-label="Later">Later</button>`;
+    document.body.appendChild(el);
+    el.querySelector("#updNow").onclick=()=>{ if(docDirty()&&!confirm("You have unsaved changes on this quote or invoice. Update anyway and lose them?")) return; navigator.serviceWorker?.getRegistration().then(r=>r?.update()).finally(()=>location.reload()); };
+    el.querySelector(".upd-x").onclick=()=>{ el.remove(); setTimeout(()=>{ updShown=false; },30*60e3); };
+  }catch(e){}
+}
+if("serviceWorker" in navigator) addEventListener("load",()=>{ navigator.serviceWorker.register("/sw.js?v="+encodeURIComponent(APP_VERSION),{updateViaCache:"none"}).catch(()=>{}); });
+setInterval(checkForUpdate,5*60e3);
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkForUpdate(); });
+addEventListener("online",checkForUpdate);
 
 /* ---- sign in ---- */
 function renderLogin(msg="",recovery=false){
@@ -933,13 +1028,17 @@ function renderLogin(msg="",recovery=false){
 async function start(){
   document.getElementById("tabs").style.display=""; document.body.classList.remove("login-mode");
   mode="loading"; render();
-  try{ await loadAll(); mode="cloud"; }
-  catch(e){ $("#app").innerHTML=`<div class="empty">Couldn't load your books: ${esc(e.message||"check your connection")}.<br><br><button class="btn" onclick="location.reload()">Try again</button></div>`; return; }
-  render();
+  outboxN=await idb.count().catch(()=>0); netBadge();
+  if(outboxN&&navigator.onLine) await flushOutbox();
+  try{ if(outboxN||netOffline&&!navigator.onLine) throw new Error("offline"); await loadAll(); mode="cloud"; netOffline=false; netBadge(); }
+  catch(e){
+    if(await loadSnapshot().catch(()=>false)){ mode="cloud"; if(!outboxN) netOffline=true; netBadge(); render(); setTimeout(checkForUpdate,3000); return; }
+    $("#app").innerHTML=`<div class="empty">Couldn't load your books: ${esc(e.message||"check your connection")}.<br><br><button class="btn" onclick="location.reload()">Try again</button></div>`; return; }
+  render(); setTimeout(checkForUpdate,3000);
 }
 async function boot(){
   if(!window.supabase){ $("#app").innerHTML=`<div class="empty">The app couldn't load. Check your connection and refresh.</div>`; return; }
-  sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true},global:{fetch:offlineFetch}});
   let started=false;
   sb.auth.onAuthStateChange((ev,session)=>{
     if(ev==="PASSWORD_RECOVERY"){ user=session?.user||null; renderLogin("",true); return; }
@@ -948,8 +1047,14 @@ async function boot(){
     else if(!u&&ev==="SIGNED_OUT"){ started=false; user=null; renderLogin(); }
     else if(u) user=u;
   });
-  const {data:{session}}=await sb.auth.getSession();
-  if(!session) renderLogin();
+  let session=null, sErr=null;
+  try{ const r=await sb.auth.getSession(); session=r.data.session; sErr=r.error; }catch(e){ sErr=e; }
+  if(!session&&!started){
+    // no signal and the sign-in couldn't be checked: open your saved books on this device instead of the sign-in page
+    let u=null; try{ u=JSON.parse(localStorage.getItem("sb-kjwwrvuttizooownqyix-auth-token")||"null")?.user||null; }catch(e){}
+    if(u&&(sErr||!navigator.onLine)&&await idb.get("books:"+u.id).catch(()=>null)){ started=true; user=u; netOffline=true; start(); }
+    else renderLogin();
+  }
 }
 async function signOut(){ await sb.auth.signOut(); location.reload(); }
 
