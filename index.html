@@ -629,11 +629,28 @@ h2{font-size:1.12rem}
 @media (hover:hover){.hdr-gear:hover{background:#6B4C8C}}
 @media (min-width:700px){.hdr-tools{top:calc(18px + env(safe-area-inset-top,0px));right:28px;gap:10px}.hdr-gear{width:42px;height:42px}.hdr-gear svg{width:22px;height:22px}}
 body.login-mode .hdr-tools{display:none}
+/* one planned control at the top right: Settings | Dark | Light in a single frosted capsule */
+.hdr-tools{gap:0;padding:4px;border-radius:99px;border:1px solid rgba(245,233,220,.55);background:rgba(58,30,58,.66);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.hdr-tools .theme-tog{border:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0}
+.hdr-tools .hdr-gear{width:auto;height:auto;border:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:99px;
+  display:flex;align-items:center;gap:8px;padding:6px 10px;color:#F5E9DC;font-family:var(--font-caps);font-weight:600;font-size:11px;letter-spacing:.08em;text-transform:uppercase;transition:background .2s}
+.hdr-tools .hdr-gear svg{width:18px;height:18px}
+.hg-l{display:none}
+.hdr-tools .hdr-gear[aria-pressed="true"]{background:#F5E9DC;color:#3A1E3A}
+.hdr-div{width:1px;align-self:stretch;margin:5px 4px;background:rgba(245,233,220,.35)}
+.hdr-gear[hidden]+.hdr-div{display:none}
+@media (hover:hover){.hdr-tools .hdr-gear:hover{background:rgba(107,76,140,.7)}.hdr-tools .hdr-gear[aria-pressed="true"]:hover{background:#F5E9DC}}
+@media (min-width:700px){
+  .hg-l{display:inline}
+  .hdr-tools .hdr-gear{padding:6px 14px 6px 10px;font-size:12px}
+  .hdr-tools .hdr-gear svg{width:19px;height:19px}
+}
+.app-ver{margin:4px 0 0;text-align:center;color:var(--muted);font-size:.8rem}
 </style>
 </head>
 <body>
 
-<header class="hdr"><div class="net-badge" id="netBadge" hidden></div><div class="hdr-tools"><button class="hdr-gear" id="gearBtn" type="button" aria-label="Settings" title="Settings" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="theme-tog" id="themeTog" type="button" role="switch" aria-checked="false" aria-label="Light pages"><span class="tt-opt tt-dark"><i></i>Dark</span><span class="tt-opt tt-light"><i></i>Light</span></button></div><div class="hdr-in"><img class="wm" src="/wordmark.png" alt="Signature Bespoke Decorating">
+<header class="hdr"><div class="net-badge" id="netBadge" hidden></div><div class="hdr-tools"><button class="hdr-gear" id="gearBtn" type="button" aria-label="Settings" title="Settings" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="hg-l">Settings</span></button><span class="hdr-div" aria-hidden="true"></span><button class="theme-tog" id="themeTog" type="button" role="switch" aria-checked="false" aria-label="Light pages"><span class="tt-opt tt-dark"><i></i>Dark</span><span class="tt-opt tt-light"><i></i>Light</span></button></div><div class="hdr-in"><img class="wm" src="/wordmark.png" alt="Signature Bespoke Decorating">
 <nav class="tabs" id="tabs">
   <button data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
   <button data-tab="invoices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>Invoices</button>
@@ -996,8 +1013,8 @@ addEventListener("online",async()=>{ netOffline=false; netBadge(); await flushOu
 addEventListener("offline",()=>{ netOffline=true; netBadge(); });
 
 /* ---- updates: tell whoever is using the app when a newer version has been put live ---- */
-const APP_VERSION="2026-12-05.3";
-const APP_NOTE="Settings gear for both logins; South African settings shared with the admin";
+const APP_VERSION="2026-12-05.4";
+const APP_NOTE="Settings and Dark/Light now sit together in one control at the top";
 let updShown=false;
 async function checkForUpdate(){
   if(updShown||!navigator.onLine) return;
@@ -2395,6 +2412,7 @@ function renderSettings(app){
     <textarea id="s-notes" data-s="notes" rows="9">${esc(s.notes)}</textarea>
     ${f("thanks","Footer line")}
   </section>
+  <p class="app-ver">App version ${APP_VERSION}</p>
   </div></div>
   <div style="height:72px"></div>
   <div class="actionbar"><button class="btn primary" id="save2">Save details</button></div>`;
