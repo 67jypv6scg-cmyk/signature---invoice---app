@@ -648,11 +648,11 @@ body.login-mode .hdr-tools{display:none}
 .app-ver{margin:4px 0 0;text-align:center;color:var(--muted);font-size:.8rem}
 /* ================= Dec 2026 look: the curl ribbon, a black working sheet on an aubergine desk, curved folder tabs ================= */
 .hdr::before{top:0;bottom:0;height:auto;
-  background:radial-gradient(ellipse 46% 78% at 13% 86%,rgba(58,30,58,.9),rgba(58,30,58,0) 72%),url(/ribbon-curl-phone.jpg) 70% 45%/cover no-repeat}
-.hdr{padding-top:150px}
+  background:radial-gradient(ellipse 46% 70% at 13% 84%,rgba(58,30,58,.92),rgba(58,30,58,.55) 45%,rgba(58,30,58,0) 75%),url(/ribbon-wave-phone.jpg) 50% 0%/cover no-repeat}
+.hdr{padding-top:175px}
 @media (min-width:700px){
-  .hdr::before{background:radial-gradient(ellipse 38% 70% at 14% 88%,rgba(58,30,58,.85),rgba(58,30,58,0) 70%),url(/ribbon-curl.jpg) 100% 40%/cover no-repeat}
-  .hdr{padding-top:200px}
+  .hdr::before{background:radial-gradient(ellipse 34% 62% at 15% 86%,rgba(58,30,58,.92),rgba(58,30,58,.6) 45%,rgba(58,30,58,0) 75%),url(/ribbon-wave.jpg) 50% 0%/cover no-repeat}
+  .hdr{padding-top:clamp(200px,24vw,300px)}
 }
 .hdr-tools{background:rgba(58,30,58,.6)}
 /* black sheet on an aubergine desk */
@@ -1054,8 +1054,8 @@ addEventListener("online",async()=>{ netOffline=false; netBadge(); await flushOu
 addEventListener("offline",()=>{ netOffline=true; netBadge(); });
 
 /* ---- updates: tell whoever is using the app when a newer version has been put live ---- */
-const APP_VERSION="2026-12-05.5";
-const APP_NOTE="New ribbon, a black working page and curved folder tabs";
+const APP_VERSION="2026-12-06.1";
+const APP_NOTE="New full-width ribbon across the top";
 let updShown=false;
 async function checkForUpdate(){
   if(updShown||!navigator.onLine) return;
