@@ -1190,7 +1190,7 @@ addEventListener("online",async()=>{ netOffline=false; netBadge(); await flushOu
 addEventListener("offline",()=>{ netOffline=true; netBadge(); });
 
 /* ---- updates: tell whoever is using the app when a newer version has been put live ---- */
-const APP_VERSION="2026-12-08.4";
+const APP_VERSION="2026-12-08.5";
 const APP_NOTE="Car use and travel: log trips against each job, quote travel, add it to invoices";
 let updShown=false;
 async function checkForUpdate(){
@@ -3929,16 +3929,23 @@ function renderTrips(app){
       :`<label class="field"><span class="label">Business km (there and back)</span><input data-tf="km" inputmode="decimal" value="${esc(f.km||"")}" placeholder="e.g. 24"></label>`}
     <label class="field"><span class="label">From – to</span><input data-tf="route" value="${esc(f.route||"")}" placeholder="e.g. Home – Marais job, Blanco – home"></label>
     <div class="field"><span class="label">What for</span><div class="pills">${TRIP_PURPOSES.map(p=>`<button type="button" class="chip" data-tpur="${p}" aria-pressed="${f.purpose===p}">${p}</button>`).join("")}</div></div>
-    ${docOpts?`<label class="field"><span class="label">Which job (quote or invoice number)</span><select data-tf="docId"><option value="">No particular job</option>${docOpts}</select></label>`:""}
+    ${docOpts?`<label class="field"><span class="label">Bill to which job (quote or invoice number)</span><select data-tf="docId"><option value="">No particular job</option>${docOpts}</select></label>`
+      :`<div class="field"><span class="label">Bill to which job</span><p class="sub" style="margin:0">There are no South African quotes or invoices yet, so there's nothing to link this trip to. Make the quote for the job first. Its number then appears here, and the trip can be billed on that job's invoice.</p><div class="btns"><button type="button" class="btn small" id="tr-newq">Start a quote</button></div></div>`}
     <p class="qb-geo" id="tr-calc">${fm(km)} km × ${money(R)} = ${money(r2(km*R))}</p>
     <div class="btns" style="justify-content:space-between">${ed?`<button class="btn small danger" id="tr-del">Delete</button><span style="flex:1"></span><button class="btn" id="tr-cancel">Cancel</button>`:""}<button class="btn primary" id="tr-save">${ed?"Save changes":"Save trip"}</button></div>
   </div>
+  ${(()=>{ const jobs={}; sm.ts.forEach(t=>{ const d=tripDocOf(t); if(!d) return; const k=d===S.invoices[t.docId]?t.docId:(S.invoices[t.docId]?.convertedTo||t.docId); (jobs[k]=jobs[k]||{d,km:0,n:0}); jobs[k].km+=+t.km||0; jobs[k].n++; });
+    const cr=+qbRates().kmClient||kmRate(), ks=Object.entries(jobs);
+    return ks.length?`<div class="sect"><h2>Billing by job</h2><span class="sub">${money(cr)} a km to the client</span></div>
+    <div class="list">${ks.map(([id,j])=>{ const onBill=(j.d.items||[]).some(it=>it.travel); return `<button class="row" data-tjob="${id}"><span class="who">${esc(j.d.number)} · ${esc(j.d.client?.name||S.clients[j.d.clientId]?.name||"")}</span><span class="amt">${money(r2(j.km*cr))}</span><span class="meta">${fm(j.km)} km · ${j.n} trip${j.n===1?"":"s"} · ${j.d.type==="quote"?"bill when it's invoiced":onBill?"on the invoice":"not on the invoice yet, tap to add"}</span></button>`; }).join("")}</div>`:""; })()}
   ${Object.keys(weeks).length?Object.entries(weeks).sort((a,b)=>b[0].localeCompare(a[0])).map(([w,ts])=>`
     <div class="sect"><h2>Week of ${ukDate(w)}</h2><span class="sub num">${fm(ts.reduce((s,t)=>s+(+t.km||0),0))} km · ${money(ts.reduce((s,t)=>s+tripAmt(t),0))}</span></div>
     <div class="list">${ts.map(t=>`<div class="row trip-row" data-trip="${t.id}" role="button" tabindex="0"><span class="who">${esc(t.route||t.purpose||"Trip")}</span><span class="amt">${money(tripAmt(t))}</span><span class="meta">${ukDate(t.date)} · ${fm(+t.km)} km · ${esc(t.purpose||"")}${tripJobLabel(t)?` · ${esc(tripJobLabel(t))}`:""}${t.driver&&t.driver!=="Daryl"?` · ${esc(t.driver)}'s car`:""}</span><span class="meta r">${t.paidOn?`Settled ${ukDate(t.paidOn)}`:"Not settled yet"}</span><button type="button" class="icon-btn trip-x" data-tdel="${t.id}" aria-label="Delete this trip">✕</button></div>`).join("")}</div>`).join("")
   :`<div class="empty">No trips yet. Log each business trip as it happens, or at the end of the day.</div>`}
   ${sm.ts.length?`<p class="sub">Tap a trip to change it, or ✕ to delete it (tap twice).</p>`:""}`;
   if(ui.tripDoc&&!ed&&!ui.tripScrolled){ ui.tripScrolled=true; setTimeout(()=>{ const el=$("#tr-form"); if(el) el.scrollIntoView({block:"start"}); },30); }
+  const nq=$("#tr-newq"); if(nq) nq.onclick=()=>newDoc("quote");
+  app.querySelectorAll("[data-tjob]").forEach(b=>b.onclick=()=>{ draft={id:b.dataset.tjob,...JSON.parse(JSON.stringify(S.invoices[b.dataset.tjob]))}; norm(draft); go("doc",{view:"edit"}); setTimeout(()=>{ const c=$("#travel-card"); if(c) c.scrollIntoView({block:"start"}); },60); });
   const calc=()=>{ const k=f.odo?Math.max(0,qn(f.odoEnd)-qn(f.odoStart)):qn(f.km); $("#tr-calc").textContent=`${fm(k)} km × ${money(R)} = ${money(r2(k*R))}`; };
   app.oninput=app.onchange=e=>{ const k=e.target.dataset.tf; if(k){ f[k]=e.target.value; calc(); } };
   app.querySelectorAll("[data-tdrv]").forEach(b=>b.onclick=()=>{ f.driver=b.dataset.tdrv; rerenderKeep(); });
