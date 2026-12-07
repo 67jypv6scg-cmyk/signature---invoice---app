@@ -1189,7 +1189,7 @@ addEventListener("online",async()=>{ netOffline=false; netBadge(); await flushOu
 addEventListener("offline",()=>{ netOffline=true; netBadge(); });
 
 /* ---- updates: tell whoever is using the app when a newer version has been put live ---- */
-const APP_VERSION="2026-12-08.1";
+const APP_VERSION="2026-12-08.2";
 const APP_NOTE="Car use: log business trips and pay Daryl back per km";
 let updShown=false;
 async function checkForUpdate(){
@@ -2556,8 +2556,9 @@ function partnerSummary(){
     else if(e.paidBy===THIRD) waiting=r2(waiting+b);
   });
   // car use Brad paid back from his own pocket counts as a shared cost he covered
-  const byPay={}; tripList().filter(t=>t.paidOn&&t.paidHow==="Brad").forEach(t=>{ byPay[t.paidOn]=r2((byPay[t.paidOn]||0)+tripAmt(t)); });
-  Object.entries(byPay).forEach(([d,a])=>{ paid.Brad=r2(paid.Brad+a); total=r2(total+a); shared.push({id:"",date:d,supplier:"Car use paid back to Daryl",shared:a,who:"Brad",trip:true}); });
+  // car use is a shared cost carried by whoever owns the car, until the business pays it back from its own money
+  const carBy={}; tripList().filter(t=>t.paidHow!=="business").forEach(t=>{ const who=t.paidHow==="Brad"?"Brad":(t.driver==="Brad"?"Brad":"Daryl"); carBy[who]=r2((carBy[who]||0)+tripAmt(t)); });
+  Object.entries(carBy).forEach(([who,a])=>{ paid[who]=r2(paid[who]+a); total=r2(total+a); shared.push({id:"",date:todayISO(),supplier:`Car use (${who}'s car, ${money(kmRate())} a km)`,shared:a,who,trip:true}); });
   const settles=Object.entries(S.settles||{}).map(([id,x])=>({id,...x})).filter(x=>(x.currency||"ZAR")==="ZAR").sort((a,b)=>b.date.localeCompare(a.date));
   let toBrad=r2((paid.Brad-paid.Daryl)/2);
   settles.forEach(x=>{ if(x.from==="Daryl"&&x.to==="Brad") toBrad=r2(toBrad-x.amount); else if(x.from==="Brad"&&x.to==="Daryl") toBrad=r2(toBrad+x.amount); });
@@ -2706,7 +2707,7 @@ function renderShared(app){
     <div id="sh-form"></div>
   </div>
   ${(()=>{ const t=tripSummary(); return `<div class="sect"><h2>Car use</h2><span class="sub">${money(kmRate())} a km</span></div>
-  <div class="list"><button class="row" data-act="go" data-v="trips"><span class="who">${t.owedTotal>0?"Waiting to be paid back":"Car use"}</span><span class="amt">${money(t.owedTotal)}</span><span class="meta">${t.owedTotal>0?Object.entries(t.owed).map(([d,v])=>`${money(v)} to ${esc(d)}`).join(" · ")+` · ${fm(t.owedKm)} km`:`${fm(t.yearKm)} km this year · nothing owed`}</span></button></div>`; })()}
+  <div class="list"><button class="row" data-act="go" data-v="trips"><span class="who">${t.owedTotal>0?"Not settled yet":"Car use"}</span><span class="amt">${money(t.owedTotal)}</span><span class="meta">${t.owedTotal>0?`${fm(t.owedKm)} km · already in the shared costs above, half each`:`${fm(t.yearKm)} km this year · all settled`}</span></button></div>`; })()}
   ${others.length?`<div class="sect"><h2>Paid by someone else</h2><span class="sub">To pay back</span></div>
   <div class="list">${others.map(e=>`<button class="row" data-act="expense" data-v="${e.id}"><span class="who">${esc(payerLabel(e))}</span><span class="amt">${money(e.amount)}</span><span class="meta">${ukDate(e.date)} · ${esc(e.supplier||"")}</span></button>`).join("")}</div>`:""}
   ${p.settles.length?`<div class="sect"><h2>Balancing payments</h2></div>
@@ -3834,11 +3835,12 @@ function renderTrips(app){
   <p class="sub" style="margin:0 0 14px">Business trips in Daryl's car, paid back at ${money(R)} a km (the SARS rate). The rate covers fuel, tyres, services and wear, so fuel slips aren't added as receipts.</p>
   <div class="card sh-card">
     <div class="sh-grid">
-      <div><span class="label">Waiting to be paid back</span><b>${money(sm.owedTotal)}</b><span class="sub">${fm(sm.owedKm)} km</span></div>
+      <div><span class="label">Not settled yet</span><b>${money(sm.owedTotal)}</b><span class="sub">${fm(sm.owedKm)} km</span></div>
       <div><span class="label">This month</span><b>${fm(sm.monthKm)} km</b><span class="sub">${money(sm.monthR)}</span></div>
       <div><span class="label">This year</span><b>${fm(sm.yearKm)} km</b><span class="sub">${money(sm.yearR)}</span></div>
     </div>
-    ${sm.owedTotal>0?`<div class="sh-bal">Pay back: ${owedLine}</div><button class="btn" id="tr-pay">Record paying it back</button><div id="tr-payf"></div>`:`<div class="sh-bal even">Nothing waiting to be paid back</div>`}
+    ${sm.owedTotal>0?`<div class="sh-bal">${Object.entries(sm.owed).map(([d,v])=>{ const o=d==="Brad"?"Daryl":"Brad"; return `${esc(o)}'s half: ${money(r2(v/2))} · ${esc(d)}'s own half: ${money(r2(v/2))}`; }).join("<br>")}</div>
+    <p class="sub" style="margin:0">It's a business cost, shared 50/50 like any other. Until it's paid back it counts in Shared costs as paid by ${Object.keys(sm.owed).map(esc).join(" and ")}, so the balancing payment there already includes ${Object.keys(sm.owed).length===1&&sm.owed.Daryl?"Brad's":"the other"} half.</p><button class="btn" id="tr-pay">Settle it</button><div id="tr-payf"></div>`:`<div class="sh-bal even">Nothing waiting to be paid back</div>`}
   </div>
   <div class="card" id="tr-form">
     <h2>${ed?"Edit trip":"Log a trip"}</h2>
@@ -3855,7 +3857,7 @@ function renderTrips(app){
   </div>
   ${Object.keys(weeks).length?Object.entries(weeks).sort((a,b)=>b[0].localeCompare(a[0])).map(([w,ts])=>`
     <div class="sect"><h2>Week of ${ukDate(w)}</h2><span class="sub num">${fm(ts.reduce((s,t)=>s+(+t.km||0),0))} km · ${money(ts.reduce((s,t)=>s+tripAmt(t),0))}</span></div>
-    <div class="list">${ts.map(t=>`<button class="row" data-trip="${t.id}"><span class="who">${esc(t.route||t.purpose||"Trip")}</span><span class="amt">${money(tripAmt(t))}</span><span class="meta">${ukDate(t.date)} · ${fm(+t.km)} km · ${esc(t.purpose||"")}${t.clientId&&S.clients[t.clientId]?` · ${esc(S.clients[t.clientId].name)}`:""}${t.driver&&t.driver!=="Daryl"?` · ${esc(t.driver)}'s car`:""}</span><span class="meta r">${t.paidOn?`Paid back ${ukDate(t.paidOn)}`:"Not paid back yet"}</span></button>`).join("")}</div>`).join("")
+    <div class="list">${ts.map(t=>`<button class="row" data-trip="${t.id}"><span class="who">${esc(t.route||t.purpose||"Trip")}</span><span class="amt">${money(tripAmt(t))}</span><span class="meta">${ukDate(t.date)} · ${fm(+t.km)} km · ${esc(t.purpose||"")}${t.clientId&&S.clients[t.clientId]?` · ${esc(S.clients[t.clientId].name)}`:""}${t.driver&&t.driver!=="Daryl"?` · ${esc(t.driver)}'s car`:""}</span><span class="meta r">${t.paidOn?`Settled ${ukDate(t.paidOn)}`:"Not settled yet"}</span></button>`).join("")}</div>`).join("")
   :`<div class="empty">No trips yet. Log each business trip as it happens, or at the end of the day.</div>`}`;
   const calc=()=>{ const k=f.odo?Math.max(0,qn(f.odoEnd)-qn(f.odoStart)):qn(f.km); $("#tr-calc").textContent=`${fm(k)} km × ${money(R)} = ${money(r2(k*R))}`; };
   app.oninput=app.onchange=e=>{ const k=e.target.dataset.tf; if(k){ f[k]=e.target.value; calc(); } };
@@ -3876,20 +3878,22 @@ function renderTrips(app){
   const pay=$("#tr-pay"); if(pay) pay.onclick=()=>{
     pay.remove();
     $("#tr-payf").innerHTML=`<div class="sh-f">
-      <div class="field"><span class="label">Paid from</span><div class="pills"><button type="button" class="chip" data-phow="business" aria-pressed="true">Business money</button><button type="button" class="chip" data-phow="Brad" aria-pressed="false">Brad paid him</button></div></div>
-      <p class="sub" style="margin:0" id="tr-hownote">From money the business earned, so you each carry half.</p>
+      <div class="field"><span class="label">How it's being paid</span><div class="pills"><button type="button" class="chip" data-phow="half" aria-pressed="true">Brad pays his half (${money(r2((sm.owed.Daryl||0)/2))})</button><button type="button" class="chip" data-phow="business" aria-pressed="false">Business money (${money(sm.owedTotal)})</button></div></div>
+      <p class="sub" style="margin:0" id="tr-hownote">Brad pays Daryl ${money(r2((sm.owed.Daryl||0)/2))}. Daryl keeps his own half as his share of the cost. This is recorded as a balancing payment in Shared costs.</p>
       <label class="field"><span class="label">Date paid</span><input type="date" id="tp-date" value="${todayISO()}"></label>
-      <p class="sub" style="margin:0">This marks all ${sm.unpaid.length} trip${sm.unpaid.length===1?"":"s"} (${money(sm.owedTotal)}) as paid back.</p>
-      <div class="btns"><button class="btn primary" id="tp-save">Mark as paid back</button></div></div>`;
-    let how="business";
-    app.querySelectorAll("[data-phow]").forEach(b=>b.onclick=()=>{ how=b.dataset.phow; app.querySelectorAll("[data-phow]").forEach(x=>x.setAttribute("aria-pressed",x===b)); $("#tr-hownote").textContent=how==="business"?"From money the business earned, so you each carry half.":"Brad paid it from his own pocket, so it's added to Shared costs and Daryl's half is balanced there."; });
+      <p class="sub" style="margin:0">This settles all ${sm.unpaid.length} trip${sm.unpaid.length===1?"":"s"} (${money(sm.owedTotal)}).</p>
+      <div class="btns"><button class="btn primary" id="tp-save">Settle</button></div></div>`;
+    let how="half";
+    app.querySelectorAll("[data-phow]").forEach(b=>b.onclick=()=>{ how=b.dataset.phow; app.querySelectorAll("[data-phow]").forEach(x=>x.setAttribute("aria-pressed",x===b)); $("#tr-hownote").textContent=how==="business"?`The business pays the full ${money(sm.owedTotal)} from money it earned, so you each carry half through the profits.`:`Brad pays Daryl ${money(r2((sm.owed.Daryl||0)/2))}. Daryl keeps his own half as his share of the cost. This is recorded as a balancing payment in Shared costs.`; });
     $("#tp-save").onclick=async()=>{ const d=$("#tp-date").value||todayISO();
-      try{ for(const t of sm.unpaid){ const {id,...x}=t; await put("trips",id,{...x,paidOn:d,paidHow:how}); } toast("Marked as paid back"); render(); }catch(err){ toast("Couldn't save: "+(err?.message||"try again")); } };
+      try{ for(const t of sm.unpaid){ const {id,...x}=t; await put("trips",id,{...x,paidOn:d,paidHow:how}); }
+        if(how==="half") for(const [drv,v] of Object.entries(sm.owed)){ const other=drv==="Brad"?"Daryl":"Brad"; await put("settles",uid("stl_"),{date:d,amount:r2(v/2),from:other,to:drv,notes:"Car use, half",currency:"ZAR"}); }
+        toast("Car use settled"); render(); }catch(err){ toast("Couldn't save: "+(err?.message||"try again")); } };
   };
   $("#tr-x").onclick=()=>{
     const wb=XLSX.utils.book_new(), all=[...sm.ts].sort((a,b)=>a.date.localeCompare(b.date));
     const rows=[["Date","Car","From – to","Purpose","Job","Odometer start","Odometer end","Business km","Rate per km","Claim","Paid back on","Paid from"],
-      ...all.map(t=>[new Date(t.date+"T12:00"),t.driver||"Daryl",t.route||"",t.purpose||"",S.clients[t.clientId]?.name||"",t.odoStart??"",t.odoEnd??"",+t.km,+t.rate||R,tripAmt(t),t.paidOn?new Date(t.paidOn+"T12:00"):"",t.paidHow==="Brad"?"Brad":t.paidHow?"Business money":""]),
+      ...all.map(t=>[new Date(t.date+"T12:00"),t.driver||"Daryl",t.route||"",t.purpose||"",S.clients[t.clientId]?.name||"",t.odoStart??"",t.odoEnd??"",+t.km,+t.rate||R,tripAmt(t),t.paidOn?new Date(t.paidOn+"T12:00"):"",t.paidHow==="half"?"Half each (balancing payment)":t.paidHow==="Brad"?"Brad":t.paidHow?"Business money":""]),
       [],["Total","","","","","","",r1(all.reduce((s,t)=>s+(+t.km||0),0)),"",r2(all.reduce((s,t)=>s+tripAmt(t),0))]];
     const ws=XLSX.utils.aoa_to_sheet(rows,{cellDates:true}); const rg=XLSX.utils.decode_range(ws["!ref"]);
     for(let r=1;r<=rg.e.r;r++){ [8,9].forEach(c=>{ const a=XLSX.utils.encode_cell({r,c}); if(ws[a]&&typeof ws[a].v==="number") ws[a].z='"R"#,##0.00'; }); [0,10].forEach(c=>{ const a=XLSX.utils.encode_cell({r,c}); if(ws[a]&&ws[a].t==="d") ws[a].z="dd/mm/yyyy"; }); }
