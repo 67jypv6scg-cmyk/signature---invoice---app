@@ -1191,7 +1191,7 @@ addEventListener("offline",()=>{ netOffline=true; netBadge(); });
 
 /* ---- updates: tell whoever is using the app when a newer version has been put live ---- */
 const APP_VERSION="2026-12-08.6";
-const APP_NOTE="Car use and travel: log trips against each job, quote travel, add it to invoices";
+const APP_NOTE="Car use: log trips per job and pay Daryl back per km; travel and job costs on quotes and invoices";
 let updShown=false;
 async function checkForUpdate(){
   if(updShown||!navigator.onLine) return;
