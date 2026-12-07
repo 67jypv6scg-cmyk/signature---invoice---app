@@ -715,6 +715,19 @@ nav.tabs button[aria-current="page"]::after{right:calc(-1 * var(--sh));backgroun
 .tbl tr:last-child td{border-bottom:0}
 .tbl .r{text-align:right;white-space:nowrap}
 .tbl tr.tap{cursor:pointer}.tbl tr.tap:hover td{background:var(--accent-soft)}
+/* logo sits higher in the ribbon; the tab row gets the full width underneath */
+@media (min-width:700px){
+  .hdr-in{flex-wrap:wrap;align-items:flex-end;row-gap:22px}
+  .hdr .wm{flex:0 0 auto;width:235px;margin:0 0 0 4px}
+  nav.tabs{flex:1 1 100%}
+  .hdr{padding-top:clamp(96px,13vw,170px)}
+  .hdr::before{background:radial-gradient(ellipse 30% 44% at 13% 62%,rgba(58,30,58,.9),rgba(58,30,58,.55) 45%,rgba(58,30,58,0) 75%),url(/ribbon-wave.jpg) 50% 0%/cover no-repeat}
+}
+@media (max-width:699px){
+  nav.tabs{gap:2px;padding:0 10px}
+  nav.tabs button{font-size:8.8px;letter-spacing:0}
+  nav.tabs button[aria-current="page"]{font-size:10.5px;letter-spacing:.03em;flex:1.45 1 0}
+}
 </style>
 </head>
 <body>
@@ -725,6 +738,7 @@ nav.tabs button[aria-current="page"]::after{right:calc(-1 * var(--sh));backgroun
   <button data-tab="invoices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>Invoices</button>
   <button data-tab="quotes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>Quotes</button>
   <button data-tab="clients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4a4 4 0 0 1 0 8M22 21c0-3-1.5-5-4-5.7"/></svg>Clients</button>
+  <button data-tab="expenses"><svg viewBox="0 0 24 24"></svg>Expenses</button>
   <button data-tab="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Money</button>
 </nav>
 </div></header>
@@ -773,6 +787,8 @@ const CATS = [
 ];
 const CAT = {...Object.fromEntries(CATS), clientPaidDirect:"Paid by the client directly (not your income or cost)", painterReimbursement:"Paying a painter back for materials (the materials are already counted)"};
 const REIMB = "painterReimbursement";
+const SA_CAT = {cisPaymentsToSubcontractors:"Subcontractors",businessEntertainmentCosts:"Entertaining",advertisingCosts:"Advertising & marketing",professionalFees:"Accountant & legal"};
+const catLabel = k => (saBooks()&&SA_CAT[k]) || CAT[k] || "";
 const PAINTER_PAID = "Paid by painter";
 // materials a painter bought with their own money, and what you've paid them back so far
 const painterMats = (wid,cid) => allExpenses().filter(e=>e.owedTo===wid&&(cid===undefined||(e.clientId||"")===(cid||"")));
@@ -895,8 +911,10 @@ function nextNumber(type){
 }
 
 /* ---- tax years & MTD quarters ---- */
-function taxYearOf(iso){ const y=+iso.slice(0,4), md=iso.slice(5); const start = S.settings.quarters==="calendar"?"04-01":"04-06"; return md>=start ? y : y-1; }
+const saBooks = () => activeCur()==="ZAR";
+function taxYearOf(iso){ if(saBooks()) return +iso.slice(0,4); const y=+iso.slice(0,4), md=iso.slice(5); const start = S.settings.quarters==="calendar"?"04-01":"04-06"; return md>=start ? y : y-1; }
 function quartersOf(Y){
+  if(saBooks()) return [["01-01","03-31"],["04-01","06-30"],["07-01","09-30"],["10-01","12-31"]].map(([a,b],i)=>({n:i+1,start:`${Y}-${a}`,end:`${Y}-${b}`,deadline:`${Y}-${b}`,label:`Q${i+1}`}));
   const n=Y+1;
   const q = S.settings.quarters==="calendar"
     ? [[`${Y}-04-01`,`${Y}-06-30`],[`${Y}-07-01`,`${Y}-09-30`],[`${Y}-10-01`,`${Y}-12-31`],[`${n}-01-01`,`${n}-03-31`]]
@@ -904,7 +922,7 @@ function quartersOf(Y){
   const dl=[`${Y}-08-07`,`${Y}-11-07`,`${n}-02-07`,`${n}-05-07`];
   return q.map(([s,e],i)=>({n:i+1,start:s,end:e,deadline:dl[i],label:`Q${i+1}`}));
 }
-const tyLabel = Y => `${Y}–${String(Y+1).slice(2)}`;
+const tyLabel = Y => saBooks() ? String(Y) : `${Y}–${String(Y+1).slice(2)}`;
 function allPayments(){
   const out=[];
   Object.entries(S.invoices).forEach(([id,i])=>{ if(i.type!=="invoice"||i.status==="draft"||docCur(i)!==activeCur()) return; (i.payments||[]).forEach(p=>{ if(p.date && +p.amount && !isDirect(p)) out.push({...p, amount:+p.amount, invId:id, number:i.number, client:i.client?.name||"", clientId:i.clientId}); }); });
@@ -1108,8 +1126,8 @@ addEventListener("online",async()=>{ netOffline=false; netBadge(); await flushOu
 addEventListener("offline",()=>{ netOffline=true; netBadge(); });
 
 /* ---- updates: tell whoever is using the app when a newer version has been put live ---- */
-const APP_VERSION="2026-12-07.2";
-const APP_NOTE="Receipts itemised, saved suppliers, Shared costs and Spending report";
+const APP_VERSION="2026-12-07.3";
+const APP_NOTE="Expenses tab, logo moved up, receipts itemised, Shared costs and Spending report";
 let updShown=false;
 async function checkForUpdate(){
   if(updShown||!navigator.onLine) return;
@@ -2057,7 +2075,7 @@ function taxYears(){
 }
 function chartSVG(Y){
   const qs=quartersOf(Y), months=[];
-  for(let i=0;i<12;i++){ const d=new Date(Y,3+i,1); months.push({y:d.getFullYear(),m:d.getMonth()}); }
+  for(let i=0;i<12;i++){ const d=new Date(Y,(saBooks()?0:3)+i,1); months.push({y:d.getFullYear(),m:d.getMonth()}); }
   const start=qs[0].start, end=qs[3].end;
   const key=iso=>iso.slice(0,7);
   const inc={}, out={};
@@ -2073,7 +2091,7 @@ function chartSVG(Y){
     <rect x="${x+bw+2}" y="${H-B-h(d.o)}" width="${bw}" height="${h(d.o)}" rx="2" fill="var(--bar-out)"><title>${d.label}: expenses ${money(d.o)}</title></rect>
     <text x="${L+i*cw+cw/2}" y="${H-7}" text-anchor="middle" font-size="11" fill="var(--muted)">${d.label}</text>`; }).join("");
   return `<div class="chart"><div class="legend"><span><i style="background:var(--bar-in)"></i>Income received</span><span><i style="background:var(--bar-out)"></i>Expenses</span></div>
-    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly income and expenses for tax year ${tyLabel(Y)}">${g}${bars}</svg></div>`;
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly income and expenses for ${saBooks()?"":"tax year "}${tyLabel(Y)}">${g}${bars}</svg></div>`;
 }
 function yearsTable(){
   const h=S.history?.byTaxYear||{}; const now=taxYearOf(todayISO()); const rows=[];
@@ -2096,9 +2114,9 @@ function renderIncome(app){
   const allInc=r2(allPayments().reduce((a,p)=>a+p.amount,0));
   const owed=r2(docs("invoice").filter(i=>i.status!=="draft").reduce((a,i)=>a+totals(i).due,0));
   app.innerHTML=`
-  <div class="top">${backBtn("Money")}<select id="ty" style="width:auto">${years.map(y=>`<option value="${y}" ${y===Y?"selected":""}>Tax year ${tyLabel(y)}</option>`).join("")}</select></div>
+  <div class="top">${backBtn("Money")}<select id="ty" style="width:auto">${years.map(y=>`<option value="${y}" ${y===Y?"selected":""}>${saBooks()?"":"Tax year "}${tyLabel(y)}</option>`).join("")}</select></div>
   <h1>Income</h1>
-  <p class="sub" style="margin:4px 0 14px">Counted when the money arrives (cash basis), which is how most sole traders report to HMRC.</p>
+  <p class="sub" style="margin:4px 0 14px">${saBooks()?"Counted when the money arrives, by calendar month and year.":"Counted when the money arrives (cash basis), which is how most sole traders report to HMRC."}</p>
   ${loading("invoices","expenses")?`<div class="empty">Loading…</div>`:`
   <div class="stats" style="margin-bottom:14px">
     <div class="stat hero"><span class="label">Received in ${tyLabel(Y)}</span><b>${money(yf.income)}</b><span class="sub">${niceDate(qs[0].start)} – ${niceDate(qs[3].end)}</span></div>
@@ -2107,24 +2125,25 @@ function renderIncome(app){
     <div class="stat"><span class="label">All income to date</span><b>${money(allInc)}</b><span class="sub">Every payment on record</span></div>
     <div class="stat"><span class="label">Still owed</span><b>${money(owed)}</b><span class="sub">Not yet counted as income</span></div>
   </div>
-  <div class="sect"><h2>Quarters</h2><span class="sub">Tap one for the HMRC figures</span></div>
+  ${saBooks()?"":`<div class="sect"><h2>Quarters</h2><span class="sub">Tap one for the HMRC figures</span></div>
   <div class="qcards">${qs.map(q=>{ const f=periodFigures(q.start,q.end), now=today>=q.start&&today<=q.end, future=today<q.start;
     return `<button class="qcard ${now?"now":""}" data-act="go" data-v="quarter" data-p='${JSON.stringify({Y,n:q.n})}'>
       <span class="q">${q.label} ${now?"· now":future?"· to come":""}</span><span class="sub">${ukDate(q.start)} – ${ukDate(q.end)}</span>
       <span class="ln"><span>Income</span><span>${money0(f.income)}</span></span><span class="ln"><span>Expenses</span><span>${money0(f.spent)}</span></span>
-      <span class="ln p"><span>Profit</span><span>${money0(f.profit)}</span></span><span class="sub">Update due ${niceDate(q.deadline)}</span></button>`; }).join("")}</div>
+      <span class="ln p"><span>Profit</span><span>${money0(f.profit)}</span></span><span class="sub">Update due ${niceDate(q.deadline)}</span></button>`; }).join("")}</div>`}
   <div class="sect"><h2>By month</h2></div>
   ${chartSVG(Y)}
-  ${yearsTable()}
-  <div class="card" style="margin-top:16px">
+  ${saBooks()?"":yearsTable()}
+  ${saBooks()?`<div class="card" style="margin-top:16px"><h2>${Y} for your records</h2><p class="sub" style="margin:0">A summary of the year, and every receipt photo in one ZIP file.</p>
+    <div class="btns"><button class="btn" id="csvY">Year summary (CSV)</button><button class="btn" id="zipY">Receipts (ZIP)</button></div></div>`:`<div class="card" style="margin-top:16px">
     <h2>Accounting pack ${tyLabel(Y)}</h2>
     <p class="sub" style="margin:0">One Excel workbook for your accountant: a quarterly summary in HMRC's categories, every payment received, every expense, invoices raised and money still owed.</p>
     <div class="btns"><button class="btn primary" id="packY">Download accounting pack</button><button class="btn" id="zipY">Receipts (ZIP)</button><button class="btn" id="csvY">Summary only (CSV)</button></div>
-  </div>`}`;
+  </div>`}`}`;
   $("#ty").onchange=e=>{ ui.taxYear=+e.target.value; render(); };
-  const c=$("#csvY"); if(c) c.onclick=()=>saveFile(`Tax year ${tyLabel(Y)} summary.csv`, yearCSV(Y));
+  const c=$("#csvY"); if(c) c.onclick=()=>saveFile(saBooks()?`${Y} summary.csv`:`Tax year ${tyLabel(Y)} summary.csv`, yearCSV(Y));
   const pk=$("#packY"); if(pk) pk.onclick=()=>downloadPack(Y,pk);
-  const zy=$("#zipY"); if(zy) zy.onclick=()=>downloadReceipts(qs[0].start,qs[3].end,`tax year ${tyLabel(Y)}`,zy);
+  const zy=$("#zipY"); if(zy) zy.onclick=()=>downloadReceipts(qs[0].start,qs[3].end,saBooks()?String(Y):`tax year ${tyLabel(Y)}`,zy);
 }
 function renderQuarter(app){
   const Y=params.Y??taxYearOf(todayISO()), q=quartersOf(Y)[(params.n||1)-1], f=periodFigures(q.start,q.end);
@@ -2150,7 +2169,7 @@ function renderQuarter(app){
   <div class="list">${f.pays.length?f.pays.sort((a,b)=>a.date.localeCompare(b.date)).map(p=>`<button class="row" data-act="doc" data-v="${p.invId}"><span class="who">${esc(p.client)}</span><span class="amt">${money(p.amount)}</span><span class="meta">${esc(p.number)} · ${esc(p.method||"")}</span><span class="meta r">${ukDate(p.date)}</span></button>`).join(""):`<div class="empty">No payments in this quarter.</div>`}</div>
   <div class="sect"><h2>Expenses</h2><button class="link" data-act="new-expense">+ Add</button></div>
   ${f.exps.length?`<div class="btns" style="margin-bottom:8px;align-items:center"><button class="btn small" id="zipQ">Download receipts (ZIP)</button><span class="sub">${f.exps.filter(e=>e.receipts&&e.receipts.length).length} of ${f.exps.length} have a receipt</span></div>`:""}
-  <div class="list">${f.exps.length?f.exps.sort((a,b)=>a.date.localeCompare(b.date)).map(e=>`<button class="row" data-act="expense" data-v="${e.id}"><span class="who">${esc(e.supplier||CAT[e.category])}</span><span class="amt">${money(e.amount)}</span><span class="meta">${esc(CAT[e.category]||"")}</span><span class="meta r">${e.receipts&&e.receipts.length?`<span class="tag-ok">Receipt</span> · `:""}${ukDate(e.date)}</span></button>`).join(""):`<div class="empty">No expenses logged in this quarter.</div>`}</div>`;
+  <div class="list">${f.exps.length?f.exps.sort((a,b)=>a.date.localeCompare(b.date)).map(e=>`<button class="row" data-act="expense" data-v="${e.id}"><span class="who">${esc(e.supplier||catLabel(e.category))}</span><span class="amt">${money(e.amount)}</span><span class="meta">${esc(CAT[e.category]||"")}</span><span class="meta r">${e.receipts&&e.receipts.length?`<span class="tag-ok">Receipt</span> · `:""}${ukDate(e.date)}</span></button>`).join(""):`<div class="empty">No expenses logged in this quarter.</div>`}</div>`;
   $("#csv").onclick=()=>saveFile(`MTD ${q.label} ${tyLabel(Y)}.csv`, quarterCSV(Y,q));
   const zq=$("#zipQ"); if(zq) zq.onclick=()=>downloadReceipts(q.start,q.end,`${q.label} ${tyLabel(Y)}`,zq);
 }
@@ -2287,18 +2306,18 @@ function renderExpenses(app){
   list.sort((a,b)=>b.date.localeCompare(a.date));
   const groups={}; list.forEach(e=>{ const k=e.date.slice(0,7); (groups[k]=groups[k]||[]).push(e); });
   app.innerHTML=`
-  <div class="top">${backBtn("Money")}<span class="sub num">${list.length} · ${money(list.reduce((a,e)=>a+e.amount,0))}</span></div>
+  <div class="top">${stack.length?backBtn("Money"):"<span></span>"}<span class="sub num">${list.length} · ${money(list.reduce((a,e)=>a+e.amount,0))}</span></div>
   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap"><h1>Expenses</h1>${assets?`<button class="btn small primary" data-act="scan-receipt">Add from receipt</button>`:""}</div>
   <div class="grid2" style="margin-bottom:12px">
     <input id="exp-q" type="search" placeholder="Search" value="${esc(ui.expQ)}">
-    <select id="exp-cat"><option value="">All categories</option>${CATS.map(([k,l])=>`<option value="${k}" ${ui.expCat===k?"selected":""}>${l}</option>`).join("")}</select>
+    <select id="exp-cat"><option value="">All categories</option>${CATS.map(([k,l])=>`<option value="${k}" ${ui.expCat===k?"selected":""}>${catLabel(k)||l}</option>`).join("")}</select>
   </div>
   ${activeCur()==="ZAR"?`<div class="exp-links"><button class="btn small" data-act="go" data-v="shared">Shared costs</button><button class="btn small" data-act="go" data-v="spending">Spending report</button></div>`:""}
   <div class="pills"><button class="pill" id="exp-miss" aria-pressed="${!!ui.expMissing}">Missing a receipt (${taxExpenses().filter(noRcpt).length})</button></div>
   ${Object.keys(groups).length>1?`<div class="btns" style="justify-content:flex-end;margin:4px 0 -4px"><button class="btn small" id="exp-all">${Object.keys(groups).every(k=>expMonthOpen(k))?"Collapse all":"Expand all"}</button></div>`:""}
   ${loading("expenses")?`<div class="empty">Loading…</div>`:Object.keys(groups).length?Object.entries(groups).map(([k,es])=>`
     <button class="sect month-tog" data-month="${k}" aria-expanded="${expMonthOpen(k)}"><h2><span class="chev">${expMonthOpen(k)?"▾":"▸"}</span> ${new Date(k+"-01T12:00").toLocaleDateString("en-GB",{month:"long",year:"numeric"})}</h2><span class="sub num">${es.length} · ${money(es.reduce((a,e)=>a+e.amount,0))}</span></button>
-    ${expMonthOpen(k)?`    <div class="list">${es.map(e=>`<button class="row" data-act="expense" data-v="${e.id}"><span class="who">${esc(e.supplier||CAT[e.category])}</span><span class="amt">${money(e.amount)}</span><span class="meta">${isSA(e)&&e.paidBy?`${esc(payerLabel(e))} · ${e.use==="business"?"Business 50/50":e.use==="split"?"Jobs + business":"Job"} · `:""}${esc(CAT[e.category]||"")}${e.clientId&&S.clients[e.clientId]?` · ${esc(S.clients[e.clientId].name)}`:""}</span><span class="meta r">${noRcpt(e)?"":`<span class="tag-ok">Receipt</span> · `}${ukDate(e.date)}</span></button>`).join("")}</div>`:""}`).join("")
+    ${expMonthOpen(k)?`    <div class="list">${es.map(e=>`<button class="row" data-act="expense" data-v="${e.id}"><span class="who">${esc(e.supplier||catLabel(e.category))}</span><span class="amt">${money(e.amount)}</span><span class="meta">${isSA(e)&&e.paidBy?`${esc(payerLabel(e))} · ${e.use==="business"?"Business 50/50":e.use==="split"?"Jobs + business":"Job"} · `:""}${esc(catLabel(e.category))}${e.clientId&&S.clients[e.clientId]?` · ${esc(S.clients[e.clientId].name)}`:""}</span><span class="meta r">${noRcpt(e)?"":`<span class="tag-ok">Receipt</span> · `}${ukDate(e.date)}</span></button>`).join("")}</div>`:""}`).join("")
   :`<div class="list"><div class="empty">${ui.expQ||ui.expCat?"Nothing matches.":"No expenses yet. Log materials, wages, fuel and lead fees here so your quarterly profit is right."}</div></div>`}`;
   fab("+ Add expense","new-expense");
   $("#exp-q").oninput=e=>{ ui.expQ=e.target.value; const p=e.target.selectionStart; render(); const q=$("#exp-q"); q.focus(); q.setSelectionRange(p,p); };
@@ -2519,7 +2538,7 @@ function renderExpenseSA(app){
     ${e.paidBy===THIRD?`<label class="field"><span class="label">Who paid?</span><input data-e="payerName" value="${esc(e.payerName||"")}" placeholder="e.g. a contractor or one of the team"></label>
       <label class="check"><input type="checkbox" id="e-repaid" ${e.repaid?"checked":""}> We've paid them back</label>
       ${e.repaid?`<div class="field"><span class="label">Paid back by</span>${seg("e-rby",[["Brad","Brad"],["Daryl","Daryl"]],e.repaidBy)}</div>`:""}`:""}
-    <label class="field"><span class="label">Tax category</span><select data-e="category">${CATS.filter(([k])=>k!=="cisPaymentsToSubcontractors").map(([k,l])=>`<option value="${k}" ${e.category===k?"selected":""}>${l}</option>`).join("")}</select></label>
+    <label class="field"><span class="label">Tax category</span><select data-e="category">${CATS.map(([k,l])=>`<option value="${k}" ${e.category===k?"selected":""}>${catLabel(k)||l}</option>`).join("")}</select></label>
   </div>
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2>What was bought</h2><span class="sub">${e.lines.length} item${e.lines.length===1?"":"s"}</span></div>
@@ -2824,6 +2843,7 @@ function renderSettings(app){
   if(window.IntersectionObserver){ const links=[...app.querySelectorAll(".set-nav a")]; const io=new IntersectionObserver(es=>{ es.filter(e=>e.isIntersecting).forEach(e=>links.forEach(l=>l.setAttribute("aria-current",String(l.dataset.k===e.target.id.slice(4))))); },{rootMargin:"-30% 0px -60% 0px"}); app.querySelectorAll(".set-card").forEach(c=>io.observe(c)); }
   app.querySelectorAll(".set-nav a").forEach(a=>a.onclick=e=>{ e.preventDefault(); const t=$(a.getAttribute("href")); if(t) scrollTo({top:t.getBoundingClientRect().top+scrollY-12,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}); });
   app.oninput=app.onchange=e=>{ const k=e.target.dataset.s; if(k) s[k]=e.target.type==="checkbox"?e.target.checked:e.target.value; };
+  if(!restricted()&&ui.region!=="UK") ["tax"].forEach(k=>{ app.querySelector("#set-"+k)?.remove(); app.querySelector(`.set-nav a[data-k="${k}"]`)?.remove(); });
   if(restricted()) ["biz","logo","bank","tax"].forEach(k=>{ app.querySelector("#set-"+k)?.remove(); app.querySelector(`.set-nav a[data-k="${k}"]`)?.remove(); });
   const lg=$("#s-logo"); if(lg) lg.onchange=e=>{ const file=e.target.files[0]; if(!file) return; const img=new Image(), rd=new FileReader();
     rd.onload=()=>{ img.onload=()=>{ const k=Math.min(1,600/img.width,240/img.height); const c=document.createElement("canvas"); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k); const g=c.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,c.width,c.height); g.drawImage(img,0,0,c.width,c.height); s.logo=c.toDataURL("image/jpeg",0.9); saveSettings(); }; img.src=rd.result; };
@@ -2839,7 +2859,7 @@ function renderBackup(app){
   <div class="list menu">
     <button class="row" id="x-inv"><span></span><span><span class="who" style="display:block">Invoices &amp; quotes (CSV)</span><span class="meta" style="display:block">Every document with totals, paid and balance</span></span><span class="meta">↓</span></button>
     <button class="row" id="x-pay"><span></span><span><span class="who" style="display:block">Payments received (CSV)</span><span class="meta" style="display:block">One line per payment, by date</span></span><span class="meta">↓</span></button>
-    <button class="row" id="x-exp"><span></span><span><span class="who" style="display:block">Expenses (CSV)</span><span class="meta" style="display:block">With HMRC categories</span></span><span class="meta">↓</span></button>
+    <button class="row" id="x-exp"><span></span><span><span class="who" style="display:block">Expenses (CSV)</span><span class="meta" style="display:block">${saBooks()?"With categories, who paid and what it was for":"With HMRC categories"}</span></span><span class="meta">↓</span></button>
     <button class="row" id="x-cli"><span></span><span><span class="who" style="display:block">Clients (CSV)</span><span class="meta" style="display:block">Contact details and totals</span></span><span class="meta">↓</span></button>
     <button class="row" id="x-team"><span></span><span><span class="who" style="display:block">Team days (CSV)</span><span class="meta" style="display:block">Every day worked by each painter, with job and amount</span></span><span class="meta">↓</span></button>
     <button class="row" id="x-all"><span></span><span><span class="who" style="display:block">Full backup (JSON)</span><span class="meta" style="display:block">Everything in one file, to keep safe</span></span><span class="meta">↓</span></button>
@@ -2847,10 +2867,10 @@ function renderBackup(app){
   const d=todayISO();
   $("#x-inv").onclick=()=>saveFile(`Invoices and quotes ${d}.csv`, csv([["Type","Number","Date","Due","Client","Phone","Email","Status","Subtotal","VAT","Total","Paid","Balance"],
     ...Object.values(S.invoices).sort((a,b)=>b.date.localeCompare(a.date)).map(i=>{const t=totals(i);return [i.type==="quote"?"Quote":"Invoice",i.number,ukDate(i.date),ukDate(i.due),i.client.name,i.client.phone,i.client.email,STATUS_LABEL[statusOf(i)],t.sub.toFixed(2),t.vat.toFixed(2),t.total.toFixed(2),t.paid.toFixed(2),(i.type==="quote"?0:t.due).toFixed(2)];})]));
-  $("#x-pay").onclick=()=>saveFile(`Payments ${d}.csv`, csv([["Date","Invoice","Client","Method","Amount","Tax year"],...allPayments().sort((a,b)=>a.date.localeCompare(b.date)).map(p=>[ukDate(p.date),p.number,p.client,p.method||"",p.amount.toFixed(2),tyLabel(taxYearOf(p.date))])]));
-  $("#x-exp").onclick=()=>saveFile(`Expenses ${d}.csv`, csv([["Date","Supplier / description","Category","HMRC field","Paid by","Client","Notes","Amount","Tax year"],...taxExpenses().sort((a,b)=>a.date.localeCompare(b.date)).map(e=>[ukDate(e.date),e.supplier,CAT[e.category],e.category,e.method,S.clients[e.clientId]?.name||"",e.notes,e.amount.toFixed(2),tyLabel(taxYearOf(e.date))])]));
+  $("#x-pay").onclick=()=>saveFile(`Payments ${d}.csv`, csv([["Date","Invoice","Client","Method","Amount",saBooks()?"Year":"Tax year"],...allPayments().sort((a,b)=>a.date.localeCompare(b.date)).map(p=>[ukDate(p.date),p.number,p.client,p.method||"",p.amount.toFixed(2),tyLabel(taxYearOf(p.date))])]));
+  $("#x-exp").onclick=()=>saBooks()?saveFile(`Expenses ${d}.csv`, csv([["Date","Supplier","Items","Category","Paid by","How paid","Business share","Charged to jobs","Notes","Amount","Year"],...allExpenses().filter(isSA).sort((a,b)=>a.date.localeCompare(b.date)).map(e=>{ const sp=expSplit(e); return [ukDate(e.date),e.supplier,(e.lines||[]).map(l=>l.desc).filter(Boolean).join("; "),catLabel(e.category),payerLabel(e),e.method||"",sp.business.toFixed(2),r2(e.amount-sp.business).toFixed(2),e.notes||"",e.amount.toFixed(2),e.date.slice(0,4)]; })])):(saveFile(`Expenses ${d}.csv`, csv([["Date","Supplier / description","Category","HMRC field","Paid by","Client","Notes","Amount","Tax year"],...taxExpenses().sort((a,b)=>a.date.localeCompare(b.date)).map(e=>[ukDate(e.date),e.supplier,CAT[e.category],e.category,e.method,S.clients[e.clientId]?.name||"",e.notes,e.amount.toFixed(2),tyLabel(taxYearOf(e.date))])])));
   $("#x-cli").onclick=()=>saveFile(`Clients ${d}.csv`, csv([["Name","Phone","Email","Address","Found via","Notes","Invoiced","Paid","Owed","Last job"],...Object.entries(S.clients).sort((a,b)=>a[1].name.localeCompare(b[1].name)).map(([id,c])=>{const s=clientStats(id);return [c.name,c.phone,c.email,(c.address||"").replace(/\n/g,", "),c.source,c.notes,s.invoiced.toFixed(2),s.paid.toFixed(2),s.owed.toFixed(2),ukDate(s.last)];})]));
-  $("#x-team").onclick=()=>saveFile(`Team days ${d}.csv`, csv([["Date","Painter","Day","Amount","Client","Invoice","Notes","Tax year"],...Object.values(S.workDays).sort((a,b)=>a.date.localeCompare(b.date)).map(w=>[ukDate(w.date),S.workers[w.workerId]?.name||"",w.portion,w.amount.toFixed(2),S.clients[w.clientId]?.name||"",S.invoices[w.documentId]?.number||"",w.notes,tyLabel(taxYearOf(w.date))])]));
+  $("#x-team").onclick=()=>saveFile(`Team days ${d}.csv`, csv([["Date","Painter","Day","Amount","Client","Invoice","Notes",saBooks()?"Year":"Tax year"],...Object.values(S.workDays).sort((a,b)=>a.date.localeCompare(b.date)).map(w=>[ukDate(w.date),S.workers[w.workerId]?.name||"",w.portion,w.amount.toFixed(2),S.clients[w.clientId]?.name||"",S.invoices[w.documentId]?.number||"",w.notes,tyLabel(taxYearOf(w.date))])]));
   $("#x-all").onclick=()=>saveFile(`Signature backup ${d}.json`, JSON.stringify({exported:new Date().toISOString(),settings:S.settings,clients:S.clients,invoices:S.invoices,expenses:S.expenses},null,1));
 }
 
@@ -2948,7 +2968,7 @@ function renderWorker(app){
   <div class="grid3" style="margin-bottom:14px">
     <div class="stat"><span class="label">To pay now</span><b style="${s.owed>0?"color:var(--bad)":""}">${money(s.owed)}</b></div>
     <div class="stat"><span class="label">This week</span><b>${fmtDays(s.week)}</b><span class="sub">${money(s.weekAmt)}</span></div>
-    <div class="stat"><span class="label">Paid this tax year</span><b>${money0(s.paidYear)}</b></div>
+    <div class="stat"><span class="label">Paid this ${saBooks()?"year":"tax year"}</span><b>${money0(s.paidYear)}</b></div>
   </div>
   <div class="btns" style="margin-bottom:6px"><button class="btn primary" data-act="new-workday" data-v="${params.id}">+ Log a day</button><button class="btn" data-act="pay-worker" data-v="${params.id}">Record a payment</button></div>
   ${(()=>{ const rows=crewJobs().filter(r=>r.workerId===params.id).sort((a,b)=>b.last.localeCompare(a.last)); return rows.length?`<div class="sect"><h2>By job</h2></div><div class="card">${jobCrewTable(rows,false)}</div>`:""; })()}
