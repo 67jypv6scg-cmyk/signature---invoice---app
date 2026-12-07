@@ -728,6 +728,65 @@ nav.tabs button[aria-current="page"]::after{right:calc(-1 * var(--sh));backgroun
   nav.tabs button{font-size:8.8px;letter-spacing:0}
   nav.tabs button[aria-current="page"]{font-size:10.5px;letter-spacing:.03em;flex:1.45 1 0}
 }
+
+/* quote builder */
+.qb-room{padding:0;overflow:hidden}
+.qb-hd{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;width:100%;background:none;border:0;color:inherit;text-align:left;padding:14px 16px;font:inherit;cursor:pointer}
+.qb-hd b{font-size:1.02rem;display:block}.qb-hd .sub{display:block;font-size:.84rem;margin-top:2px}
+.qb-amt{font-weight:700;font-variant-numeric:tabular-nums}
+.qb-pc{grid-column:1/-1;font-size:.75rem;color:var(--muted)}
+.qb-room.open .qb-hd{border-bottom:1px solid var(--line)}
+.qb-ed{padding:14px 16px 16px;display:grid;gap:12px}
+.qb-ed .grid3{gap:8px}
+.qb-sub{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:10px}
+.qb-sub h3,.qb-h3{margin:0;font-family:var(--font-caps);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.qb-h3{margin-top:8px}
+.qb-sub .pills,.qb-ed>.pills{margin:0}
+.qb-inc{display:flex;flex-wrap:wrap;gap:4px 18px}.qb-inc .check{margin:0}
+.qb-steps{display:flex;flex-wrap:wrap;gap:10px}
+.qb-step{display:grid;gap:4px;min-width:118px}
+.qb-step>div{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;width:max-content}
+.qb-step b{min-width:30px;text-align:center;font-variant-numeric:tabular-nums}
+.qb-step .icon-btn{font-size:1.3rem;padding:6px 14px;color:var(--fg)}
+.qb-step .icon-btn:hover{background:var(--accent-soft);color:var(--fg)}
+.qb-geo{margin:0;padding:10px 12px;border-radius:10px;background:var(--accent-soft);font-weight:600;font-size:.92rem}
+.qb-walls{display:grid;gap:8px}
+.qb-wall{display:grid;grid-template-columns:auto minmax(0,1.3fr) minmax(0,1fr) auto;gap:8px;align-items:center}
+.qb-wn{font-size:.8rem;color:var(--muted);white-space:nowrap}
+.qb-extra{display:grid;grid-template-columns:minmax(0,1fr) 96px auto;gap:8px;align-items:center}
+.qb-tbl{width:100%;border-collapse:collapse;font-size:.9rem}
+.qb-tbl td{padding:6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.qb-tbl td:nth-child(2){color:var(--muted);padding:6px 8px;font-size:.82rem}
+.qb-tbl td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.qb-tbl .qb-tot td{font-weight:700;border-bottom:0}
+.qb-mkt{margin:6px 0 0;font-size:.84rem;color:var(--muted)}
+.qb-mkt.above,.qb-mkt.below{color:var(--warn)}
+.qb-media{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.qb-th{width:76px;height:76px;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface);cursor:pointer}
+.qb-th img{width:100%;height:100%;object-fit:cover;display:block}
+.qb-add{width:76px;height:76px;border:1px dashed var(--edge);border-radius:10px;display:grid;place-items:center;align-content:center;gap:2px;font-size:.75rem;color:var(--muted);cursor:pointer}
+.qb-add svg{width:24px;height:24px}
+.qb-voice{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.qb-voice audio{width:100%;height:36px}
+.btn.rec{border-color:var(--bad);color:var(--bad)}
+.qb-tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.qb-tpl{display:grid;gap:2px;text-align:left;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:inherit;font:inherit;cursor:pointer}
+.qb-tpl .sub{font-size:.8rem}
+.qb-tpl:hover{border-color:var(--edge)}
+.qb-ms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.qb-m{display:grid;gap:2px;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:inherit;font:inherit;cursor:pointer;min-width:0}
+.qb-m b{font-size:1.05rem;font-variant-numeric:tabular-nums}.qb-m .sub{font-size:.75rem}
+.qb-m[aria-pressed="true"]{border-color:var(--action,var(--accent));box-shadow:inset 0 0 0 1px var(--action,var(--accent))}
+.qb-total{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.qb-total b{font-size:1.3rem}
+.qb-view{position:fixed;inset:0;z-index:80;background:rgba(10,6,12,.92);display:grid;grid-template-rows:1fr auto;gap:12px;padding:16px;place-items:center}
+.qb-view img{max-width:100%;max-height:80vh;border-radius:8px}
+.qb-file{display:grid;gap:10px}
+.qb-fh{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center}
+.qb-missing{opacity:.25}
+.docbar .btn+.btn{margin-left:6px}
+#set-rates .grid2{align-items:end}
+@media (max-width:520px){ .qb-ms .sub{display:none} .qb-wall{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto}.qb-wn{display:none} }
 </style>
 </head>
 <body>
@@ -755,7 +814,7 @@ nav.tabs button[aria-current="page"]::after{right:calc(-1 * var(--sh));backgroun
 // settings printed on South African documents live in their own record that the owner and the SA admin share;
 // everything else (UK address, UK bank, tax) stays in the owner-only record
 const ACCOUNT_OWNER="2e452c07-53b8-41f5-a6c3-f1cc5576ee33";
-const SA_KEYS=["saPhone","saEmail","saWeb","saInsta","saArea","invPrefix","quotePrefix","dueDays","quoteDays","depositOn","depositPct","notes","thanks"];
+const SA_KEYS=["saPhone","saEmail","saWeb","saInsta","saArea","invPrefix","quotePrefix","dueDays","quoteDays","depositOn","depositPct","notes","thanks","qbRates"];
 const pickSA=o=>Object.fromEntries(SA_KEYS.filter(k=>o&&k in o).map(k=>[k,o[k]]));
 const DEFAULT_SETTINGS = {
   bizName:"Signature Bespoke decorating", owner:"Bradley Loubser",
@@ -952,13 +1011,13 @@ function payId(docId,p){ const id=p.id||uid("p"); return id.length<6 ? `${docId}
 function rowToDoc(r,pays){
   return norm({type:r.type, number:r.number, date:r.date, due:r.due||"", po:r.po||"", status:r.status, clientId:r.client_id||"", currency:r.currency||"GBP",
     client:r.client||{}, items:r.items||[], vatOn:!!r.vat_on, vatRate:+r.vat_rate, depositOn:!!r.deposit_on, depositPct:+r.deposit_pct, depositAmount:(r.deposit_amount===null||r.deposit_amount===undefined)?"":String(+r.deposit_amount), crewPlan:r.crew_plan||[], matCharged:(r.mat_charged===null||r.mat_charged===undefined)?"":String(+r.mat_charged), settle:r.settle||null, notes:r.notes||"", history:r.history||[],
-    imported:!!r.imported, fromQuote:r.from_quote||"", convertedTo:r.converted_to||"", updated:r.updated_at,
+    imported:!!r.imported, survey:r.survey||null, fromQuote:r.from_quote||"", convertedTo:r.converted_to||"", updated:r.updated_at,
     payments:(pays||[]).sort((a,b)=>a.date.localeCompare(b.date)).map(p=>({id:p.id,date:p.date,amount:+p.amount,method:p.method||"",note:p.note||""}))});
 }
 function docToRow(id,i){
   return {id, type:i.type, number:i.number, date:i.date, due:nn(i.due), po:i.po||"", status:i.status||"draft", currency:i.currency||activeCur(),
     client_id:nn(i.clientId), client:i.client||{}, items:i.items||[], vat_on:!!i.vatOn, vat_rate:Number(i.vatRate)||20, deposit_on:!!i.depositOn, deposit_pct:Math.min(100,Math.max(0,Number(i.depositPct)||0)), deposit_amount:(+i.depositAmount>0)?r2(i.depositAmount):null, mat_charged:(i.matCharged===""||i.matCharged===null||i.matCharged===undefined||isNaN(+i.matCharged))?null:r2(i.matCharged), settle:(i.settle&&i.settle.type&&+i.settle.amount>0)?{type:i.settle.type,amount:r2(i.settle.amount),note:i.settle.note||""}:null, crew_plan:(i.crewPlan||[]).filter(x=>x.workerId).map(x=>({workerId:x.workerId,days:+x.days||0,amount:r2(x.amount),manual:!!x.manual})),
-    notes:i.notes||"", history:i.history||[], imported:!!i.imported, from_quote:nn(i.fromQuote), converted_to:nn(i.convertedTo)};
+    notes:i.notes||"", history:i.history||[], imported:!!i.imported, survey:i.survey||null, from_quote:nn(i.fromQuote), converted_to:nn(i.convertedTo)};
 }
 const rowToClient = r => ({name:r.name, address:r.address||"", phone:r.phone||"", email:r.email||"", notes:r.notes||"", source:r.source||"", currency:r.currency||"GBP", ...(r.history?{history:r.history}:{})});
 const clientToRow = (id,c) => ({id, name:c.name||"", address:c.address||"", phone:c.phone||"", email:c.email||"", notes:c.notes||"", source:c.source||"", currency:c.currency||activeCur(), history:c.history||null});
@@ -1126,8 +1185,8 @@ addEventListener("online",async()=>{ netOffline=false; netBadge(); await flushOu
 addEventListener("offline",()=>{ netOffline=true; netBadge(); });
 
 /* ---- updates: tell whoever is using the app when a newer version has been put live ---- */
-const APP_VERSION="2026-12-07.3";
-const APP_NOTE="Expenses tab, logo moved up, receipts itemised, Shared costs and Spending report";
+const APP_VERSION="2026-12-07.4";
+const APP_NOTE="New quote builder: measure rooms, photos and notes, prices worked out for you";
 let updShown=false;
 async function checkForUpdate(){
   if(updShown||!navigator.onLine) return;
@@ -1236,7 +1295,7 @@ function render(){
   if(restricted()) ui.region="ZA"; // the admin is locked to the South African side
   // a document renders in its own currency; all other screens use the active (toggled) currency
   CUR = (screen==="doc" && draft) ? (draft.currency||"GBP") : activeCur();
-  const app=$("#app"); app.oninput=app.onchange=null;
+  const app=$("#app"); app.oninput=app.onchange=app.onclick=null;
   document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===tab?"page":"false"));
   document.querySelector(".fab")?.remove();
   document.body.classList.toggle("uk-mode", ui.region==="UK" && !restricted());
@@ -1405,6 +1464,7 @@ function renderClient(app){
       const days=td.reduce((a,w)=>a+w.portion,0), cost=td.reduce((a,w)=>a+w.amount,0);
       const rows=crewJobs().filter(r=>r.clientId===params.id);
       return `<div class="info" style="margin-bottom:14px">Team on this client's jobs: ${fmtDays(days)}, costing ${money(cost)}.</div>${rows.length?`<div class="card">${jobCrewTable(rows,true)}</div>`:""}`; })()}
+  ${clientJobFiles(params.id)}
   <div class="sect"><h2>Quotes &amp; invoices</h2><span class="sub">${rows.length}</span></div>
   <div class="list cards">${rows.length?`<div class="dhead" aria-hidden="true"><span>No.</span><span>Type</span><span>Date</span><span>Status</span><span>Total</span></div>`+rows.map(i=>`<button class="row drow" data-act="doc" data-v="${i.id}">
       <span class="d-no">${esc(i.number)}</span>
@@ -1416,6 +1476,9 @@ function renderClient(app){
   $("#edit").onclick=()=>{ clientDraft={id:params.id,notes:"",source:"",...c}; go("clientEdit"); };
   const copy=(t,msg)=>{ navigator.clipboard?.writeText(t).then(()=>toast(msg),()=>toast(t)); };
   $("#cp")&&($("#cp").onclick=()=>copy(c.phone,"Number copied")); $("#ce")&&($("#ce").onclick=()=>copy(c.email,"Email copied"));
+  fillMedia(app);
+  app.querySelectorAll("[data-qopenq]").forEach(b=>b.onclick=()=>openDocMeasure(b.dataset.qopenq));
+  app.querySelectorAll("[data-qview]").forEach(b=>b.onclick=()=>qbViewer(b.dataset.qview));
 }
 function renderClientEdit(app){
   const c=clientDraft, exists=!!S.clients[c.id];
@@ -1486,8 +1549,8 @@ function blankDoc(type,client){
     status:"draft", clientId:client?.id||"", client:client?{name:client.name,address:client.address||"",phone:client.phone||"",email:client.email||""}:{name:"",address:"",phone:"",email:""},
     items:[{desc:"",rate:"",qty:1}], vatOn:!!st.vatOn, vatRate:st.vatRate, depositOn:!!st.depositOn, depositPct:+st.depositPct||20, notes:st.notes, payments:[]};
 }
-function newDoc(type,client){ draft=blankDoc(type,client); go("doc"); }
-function openDoc(id){ draft={id,...JSON.parse(JSON.stringify(S.invoices[id]))}; norm(draft); go("doc"); }
+function newDoc(type,client){ draft=blankDoc(type,client); ui.qbOpen=undefined; go("doc"); }
+function openDoc(id){ draft={id,...JSON.parse(JSON.stringify(S.invoices[id]))}; norm(draft); ui.qbOpen=undefined; go("doc"); }
 
 function docHead(d,v){
   const word=d.type==="quote"?"Quote":"Invoice", t=totals(d), isQ=d.type==="quote";
@@ -1503,7 +1566,7 @@ function docHead(d,v){
       <span class="dh-amt"><span class="label">${isQ?"Quote total":"Balance due"}</span><b id="dh-amt">${money(isQ?t.total:t.due)}</b></span>
     </div>
   </div>
-  <div class="seg subtabs" role="tablist">${[["edit","Edit"],["preview","Preview"],["history","History"]].map(([k,l])=>`<button role="tab" data-view="${k}" aria-selected="${v===k}">${l}</button>`).join("")}</div>`;
+  <div class="seg subtabs" role="tablist">${[...(qbOn(d)?[["measure","Measure"]]:[]),["edit","Edit"],["preview","Preview"],["history","History"]].map(([k,l])=>`<button role="tab" data-view="${k}" aria-selected="${v===k}">${l}</button>`).join("")}</div>`;
 }
 function bindDocHead(app){
   $("#save").onclick=()=>saveDoc(true);
@@ -1511,7 +1574,8 @@ function bindDocHead(app){
 }
 function renderDoc(app){
   if(snapOf!==draft) markClean();
-  const v=params.view||"edit";
+  const v=params.view||(qbOn(draft)&&(draft.isNew||(draft.survey&&(draft.survey.rooms||[]).length))?"measure":"edit");
+  if(v==="measure") return renderMeasure(app);
   if(v==="preview") return renderPreview(app);
   if(v==="history") return renderHistory(app);
   const d=draft, isQ=d.type==="quote", word=isQ?"quote":"invoice";
@@ -1826,7 +1890,8 @@ function sheetZA(inv){
       <div><div class="za-k">Details</div>
         <div class="za-kv"><span>Date</span><span>${ukDate(inv.date)}</span></div>
         ${inv.due?`<div class="za-kv"><span>${isQ?"Valid until":"Due date"}</span><span>${ukDate(inv.due)}</span></div>`:""}
-        ${inv.po?`<div class="za-kv"><span>Your reference</span><span>${esc(inv.po)}</span></div>`:""}</div>
+        ${inv.po?`<div class="za-kv"><span>Your reference</span><span>${esc(inv.po)}</span></div>`:""}
+        ${inv.survey&&(inv.survey.site||"").trim()&&inv.survey.site.trim()!==(c.address||"").trim()?`<div class="za-kv"><span>Site</span><span>${esc(inv.survey.site.trim().replace(/\n+/g,", "))}</span></div>`:""}</div>
       <div class="za-amtbox"><div class="za-k">${isQ?"Quote total":"Balance due"}</div><div class="za-big">${money(big)}</div>
         ${depAsk?`<div class="za-dep">${isQ?"Deposit to book":"Deposit due"}: ${money(isQ?t.deposit:t.depositDue)}${t.depLocked?"":` (${esc(t.depPct)}%)`}</div>`:""}</div>
     </div>
@@ -2799,7 +2864,7 @@ function renderSettings(app){
   app.innerHTML=`
   <div class="top">${backBtn()}<button class="btn small primary" id="save">Save</button></div>
   <div class="set-top"><span class="set-ic big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span><div><h1>Settings</h1><p class="sub" style="margin:2px 0 0">${restricted()?"What goes on South African quotes and invoices.":"Business details for your quotes and invoices. The admin login only sees the South African sections."}</p></div></div>
-  <div class="set-layout"><nav class="set-nav" aria-label="Sections"><a href="#set-biz" data-k="biz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 10h.01M15 10h.01"/></svg><span>Business</span></a><a href="#set-logo" data-k="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20c-4 0-8-2.5-8-7.5C4 7 8 4 12 4s8 2.6 8 6.5c0 2.6-2 4-4 4h-1.5a1.5 1.5 0 0 0-1 2.6c.6.6.3 2.9-1.5 2.9z"/><circle cx="8" cy="11" r="1"/><circle cx="12" cy="8" r="1"/><circle cx="16" cy="11" r="1"/></svg><span>Logo &amp; colour</span></a><a href="#set-sa" data-k="sa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg><span>SA documents</span></a><a href="#set-bank" data-k="bank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h18L12 4 3 10zM5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg><span>UK bank</span></a><a href="#set-num" data-k="num"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 7 20M17 4l-2 16M4 9h16M3 15h16"/></svg><span>Numbering &amp; dates</span></a><a href="#set-tax" data-k="tax"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg><span>Tax</span></a><a href="#set-dep" data-k="dep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg><span>Deposit</span></a><a href="#set-terms" data-k="terms"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 10h16M4 14h10M4 18h7"/></svg><span>Notes &amp; terms</span></a></nav><div class="set-main"><section class="card set-card" id="set-biz"><div class="set-hd"><span class="set-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 10h.01M15 10h.01"/></svg></span><div><h2>Business</h2><p>Name and contact details</p></div></div>
+  <div class="set-layout"><nav class="set-nav" aria-label="Sections"><a href="#set-biz" data-k="biz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 10h.01M15 10h.01"/></svg><span>Business</span></a><a href="#set-logo" data-k="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20c-4 0-8-2.5-8-7.5C4 7 8 4 12 4s8 2.6 8 6.5c0 2.6-2 4-4 4h-1.5a1.5 1.5 0 0 0-1 2.6c.6.6.3 2.9-1.5 2.9z"/><circle cx="8" cy="11" r="1"/><circle cx="12" cy="8" r="1"/><circle cx="16" cy="11" r="1"/></svg><span>Logo &amp; colour</span></a><a href="#set-sa" data-k="sa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg><span>SA documents</span></a><a href="#set-bank" data-k="bank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h18L12 4 3 10zM5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg><span>UK bank</span></a><a href="#set-num" data-k="num"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 7 20M17 4l-2 16M4 9h16M3 15h16"/></svg><span>Numbering &amp; dates</span></a><a href="#set-rates" data-k="rates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h4L18 10l-4-4L3 17z"/><path d="M14 6l4 4M17 3l4 4"/></svg><span>Quote rates</span></a><a href="#set-tax" data-k="tax"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg><span>Tax</span></a><a href="#set-dep" data-k="dep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg><span>Deposit</span></a><a href="#set-terms" data-k="terms"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 10h16M4 14h10M4 18h7"/></svg><span>Notes &amp; terms</span></a></nav><div class="set-main"><section class="card set-card" id="set-biz"><div class="set-hd"><span class="set-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 10h.01M15 10h.01"/></svg></span><div><h2>Business</h2><p>Name and contact details</p></div></div>
     ${f("bizName","Business name")}${f("owner","Your name")}
     <label class="field"><span class="label">Address</span><textarea id="s-address" data-s="address" rows="3">${esc(s.address)}</textarea></label>
     <div class="grid2 stack">${f("phone","Phone")}${f("email","Email",'type="email"')}</div>
@@ -2820,6 +2885,10 @@ function renderSettings(app){
   <section class="card set-card" id="set-num"><div class="set-hd"><span class="set-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 7 20M17 4l-2 16M4 9h16M3 15h16"/></svg></span><div><h2>Numbering &amp; dates</h2><p>Prefixes, payment terms and how long quotes stay valid</p></div></div>
     <div class="grid2">${f("invPrefix","Invoice prefix")}${f("quotePrefix","Quote prefix")}
     ${f("dueDays","Invoice due after (days, 0 = none)",'inputmode="numeric"')}${f("quoteDays","Quotes valid for (days)",'inputmode="numeric"')}</div>
+  </section>
+  <section class="card set-card" id="set-rates"><div class="set-hd"><span class="set-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h4L18 10l-4-4L3 17z"/><path d="M14 6l4 4M17 3l4 4"/></svg></span><div><h2>Quote rates</h2><p>What the quote builder charges. Labour only, two coats, normal prep.</p></div></div>
+    ${(()=>{ const R={...QB_RATES,...(s.qbRates||{})}; return QB_RATE_FIELDS.map(([h,fs])=>`<h3 class="qb-h3">${h}</h3><div class="grid2">${fs.map(([k,l])=>`<label class="field"><span class="label">${l}</span><input data-r="${k}" inputmode="decimal" value="${esc(R[k])}"></label>`).join("")}</div>`).join(""); })()}
+    <button type="button" class="link small-link" id="rates-reset">Put back the George middle-of-the-market rates</button>
   </section>
   <section class="card set-card" id="set-tax"><div class="set-hd"><span class="set-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg></span><div><h2>Tax</h2><p>UK archive: HMRC quarters and VAT</p></div></div>
     <label class="field"><span class="label">Quarterly periods</span><select id="s-quarters" data-s="quarters">
@@ -2842,7 +2911,10 @@ function renderSettings(app){
   $("#save2").onclick=saveSettings;
   if(window.IntersectionObserver){ const links=[...app.querySelectorAll(".set-nav a")]; const io=new IntersectionObserver(es=>{ es.filter(e=>e.isIntersecting).forEach(e=>links.forEach(l=>l.setAttribute("aria-current",String(l.dataset.k===e.target.id.slice(4))))); },{rootMargin:"-30% 0px -60% 0px"}); app.querySelectorAll(".set-card").forEach(c=>io.observe(c)); }
   app.querySelectorAll(".set-nav a").forEach(a=>a.onclick=e=>{ e.preventDefault(); const t=$(a.getAttribute("href")); if(t) scrollTo({top:t.getBoundingClientRect().top+scrollY-12,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}); });
-  app.oninput=app.onchange=e=>{ const k=e.target.dataset.s; if(k) s[k]=e.target.type==="checkbox"?e.target.checked:e.target.value; };
+  app.oninput=app.onchange=e=>{ const k=e.target.dataset.s; if(k) s[k]=e.target.type==="checkbox"?e.target.checked:e.target.value;
+    const rk=e.target.dataset.r; if(rk){ const v=parseFloat(String(e.target.value).replace(",",".")); s.qbRates={...(s.qbRates||{})}; if(isNaN(v)) delete s.qbRates[rk]; else s.qbRates[rk]=v; } };
+  const rr=$("#rates-reset"); if(rr) rr.onclick=()=>{ s.qbRates={}; app.querySelectorAll("[data-r]").forEach(i=>i.value=QB_RATES[i.dataset.r]); toast("George rates put back. Save to keep them."); };
+  if(ui.region==="UK"&&!restricted()) ["rates"].forEach(k=>{ app.querySelector("#set-"+k)?.remove(); app.querySelector(`.set-nav a[data-k="${k}"]`)?.remove(); });
   if(!restricted()&&ui.region!=="UK") ["tax"].forEach(k=>{ app.querySelector("#set-"+k)?.remove(); app.querySelector(`.set-nav a[data-k="${k}"]`)?.remove(); });
   if(restricted()) ["biz","logo","bank","tax"].forEach(k=>{ app.querySelector("#set-"+k)?.remove(); app.querySelector(`.set-nav a[data-k="${k}"]`)?.remove(); });
   const lg=$("#s-logo"); if(lg) lg.onchange=e=>{ const file=e.target.files[0]; if(!file) return; const img=new Image(), rd=new FileReader();
@@ -3340,6 +3412,388 @@ function renderItemEdit(app){
   $("#i-desc").oninput=e=>it.desc=e.target.value; $("#i-rate").oninput=e=>it.rate=e.target.value;
   $("#save").onclick=async()=>{ if(!it.desc.trim()){toast("Add a description");return;} try{ await put("items",it.id,{desc:it.desc.trim(),rate:r2(it.rate)}); toast("Item saved"); back(); }catch(e){ toast("Couldn't save: "+(e?.message||"try again")); } };
   const d=$("#del"); if(d) armDelete(d,"Delete",async()=>{ await del("items",it.id); toast("Item deleted"); back(); });
+}
+
+/* ================= QUOTE BUILDER (South Africa) =================
+   Measure each room on site (or a wall, a ceiling, a boundary wall), tick what's being painted,
+   take photos and notes, and the app works out the m², the price and the paint, then writes the quote lines. */
+const QB_RATES={wall:30,ceiling:30,ext:35,boundary:30,skirting:15,cornice:15,frame:120,door:150,window:120,wash:8,dayRate:1100,
+  paintWall:60,paintCeiling:45,paintExt:75,paintEnamel:180,spread:9,markup:10,sundries:150,pWall:35,pCeiling:40,pExt:40,pSkirting:60,pItems:8};
+const QB_RATE_FIELDS=[
+  ["Labour (per m², two coats)",[["wall","Inside walls R/m²"],["ceiling","Ceilings R/m²"],["ext","Outside walls R/m²"],["boundary","Boundary walls R/m² per side"],["wash","Wash & fungicide R/m²"]]],
+  ["Woodwork",[["skirting","Skirting R/metre"],["cornice","Cornice R/metre"],["frame","Door frame R each"],["door","Door R per side"],["window","Window frame R each"]]],
+  ["Day work",[["dayRate","Day rate R per painter"]]],
+  ["Paint (what you pay per litre)",[["paintWall","Wall paint R/L"],["paintCeiling","Ceiling paint R/L"],["paintExt","Outside paint R/L"],["paintEnamel","Enamel R/L"],["spread","Coverage m² per litre per coat"],["markup","Paint mark-up %"],["sundries","Sundries per room R (tape, filler, sandpaper)"]]],
+  ["How much a painter does in a day (for the day-rate check)",[["pWall","Walls m²"],["pCeiling","Ceilings m²"],["pExt","Outside m²"],["pSkirting","Skirting metres"],["pItems","Doors, frames or windows"]]]
+];
+const qbRates=()=>({...QB_RATES,...(S.settings.qbRates||{})});
+const qbOn=d=>d&&d.type==="quote"&&docCur(d)==="ZAR";
+const qn=v=>Math.max(0,parseFloat(String(v??"").replace(",","."))||0);
+const r1=v=>Math.round(v*10)/10;
+const fm=v=>r1(v).toLocaleString("en-GB",{maximumFractionDigits:1});
+const QB_TPL=[
+  ["room","Room","Walls, ceiling and woodwork"],
+  ["ceiling","Ceiling only","Just the ceiling (and cornice)"],
+  ["ext","Outside walls","House walls outside"],
+  ["boundary","Boundary wall","Length × height × sides"],
+  ["items","Doors, gates & extras","Woodwork or one-off items"],
+  ["day","Day work","Small or awkward jobs, by the day"]
+];
+const QB_NAMES=["Lounge","Kitchen","Dining room","Main bedroom","Bedroom 2","Bedroom 3","Bathroom","En-suite","Passage","Study","Stairwell","Garage","Front of house","Back of house","Boundary wall"];
+const QB_COND=[["good","Good",1],["fair","Fair +20%",1.2],["poor","Poor +50%",1.5]];
+function qbNewRoom(tpl){
+  const base={id:uid("rm"),tpl,name:"",notes:"",photos:[],voice:[],extras:[],makeGood:"",cond:"good",colour:false,high:false};
+  if(tpl==="room") return {...base,mode:"box",L:"",W:"",H:"2.6",apex:"",walls:[],ceilType:"flat",ceilCustom:"",doors:1,windows:1,openM2:"",
+    inc:{walls:true,ceiling:true,skirting:true,cornice:false},skirtM:"",corniceM:"",frames:1,doorSides:0,winFrames:0};
+  if(tpl==="ceiling") return {...base,name:"Ceiling",mode:"box",L:"",W:"",H:"2.6",apex:"",walls:[],ceilType:"flat",ceilCustom:"",doors:0,windows:0,openM2:"",
+    inc:{walls:false,ceiling:true,skirting:false,cornice:false},skirtM:"",corniceM:"",frames:0,doorSides:0,winFrames:0};
+  if(tpl==="ext") return {...base,name:"Outside walls",L:"",H:"2.7",sides:1,doors:1,windows:2,openM2:"",wash:true};
+  if(tpl==="boundary") return {...base,name:"Boundary wall",L:"",H:"1.8",sides:2,doors:0,windows:0,openM2:"",wash:true};
+  if(tpl==="items") return {...base,name:"Doors & extras",frames:0,doorSides:0,winFrames:0};
+  return {...base,name:"Day work",days:"1"};
+}
+// measurements: walls (less doors and windows), ceiling (sloped ceilings are bigger than the floor), skirting and cornice
+function qbGeo(r){
+  if(r.tpl==="ext"||r.tpl==="boundary"){ const gross=qn(r.L)*qn(r.H)*Math.max(1,qn(r.sides)||1); const open=qn(r.doors)*1.9+qn(r.windows)*1.5+qn(r.openM2); return {area:r1(Math.max(0,gross-open))}; }
+  if(r.tpl!=="room"&&r.tpl!=="ceiling") return {};
+  const L=qn(r.L),W=qn(r.W),H=qn(r.H),A=Math.max(qn(r.apex),H),rise=A-H;
+  let walls=0,perim=0;
+  if(r.mode==="walls"){ (r.walls||[]).forEach(w=>{ const len=qn(w.len); perim+=len;
+    walls+= w.type==="custom"?qn(w.custom): w.type==="gable"? len*H+len*rise/2 : w.type==="slope"? len*(H+A)/2 : len*H; }); }
+  else { perim=2*(L+W); walls=perim*H; }
+  walls=Math.max(0,walls-(qn(r.doors)*1.9+qn(r.windows)*1.5+qn(r.openM2)));
+  const ceil= r.ceilType==="custom"?qn(r.ceilCustom): r.ceilType==="pitched"? 2*L*Math.sqrt((W/2)**2+rise**2) : r.ceilType==="slope"? L*Math.sqrt(W**2+rise**2) : L*W;
+  const set=v=>v!==""&&v!=null;
+  return {walls:r1(walls),ceil:r1(ceil),skirting:r1(set(r.skirtM)?qn(r.skirtM):Math.max(0,perim-qn(r.doors)*0.9)),cornice:r1(set(r.corniceM)?qn(r.corniceM):perim),perim:r1(perim),floor:r1(L*W),needsApex:r.ceilType==="pitched"||r.ceilType==="slope"||(r.mode==="walls"&&(r.walls||[]).some(w=>w.type==="gable"||w.type==="slope"))};
+}
+// the price of one room: labour lines, painter-days and litres of paint
+function qbCalc(r,R=qbRates()){
+  const g=qbGeo(r), lines=[], cm=(QB_COND.find(c=>c[0]===r.cond)||QB_COND[0])[2], hm=r.high?1.25:1, coats=r.colour?3:2;
+  const add=(label,qty,unit,rate)=>{ if(qty>0&&rate>0) lines.push({label,qty:r1(qty),unit,rate:r2(rate),amt:r2(qty*rate)}); };
+  let days=0; const lit={wall:0,ceiling:0,ext:0,enamel:0};
+  if(r.tpl==="room"||r.tpl==="ceiling"){
+    const inc=r.inc||{};
+    if(inc.walls){ add("Walls",g.walls,"m²",R.wall*cm*hm*(r.colour?1.5:1)); days+=g.walls*(coats/2)/R.pWall; lit.wall+=g.walls*coats/R.spread; }
+    if(inc.ceiling){ add("Ceiling",g.ceil,"m²",R.ceiling*cm*hm); days+=g.ceil/R.pCeiling; lit.ceiling+=g.ceil*2/R.spread; }
+    if(inc.skirting){ add("Skirting",g.skirting,"m",R.skirting*cm); days+=g.skirting/R.pSkirting; lit.enamel+=g.skirting*0.12*2/12; }
+    if(inc.cornice){ add("Cornice",g.cornice,"m",R.cornice*cm*hm); days+=g.cornice/R.pSkirting; lit.ceiling+=g.cornice*0.1*2/R.spread; }
+    days=days*cm*hm;
+  }
+  if(r.tpl==="ext"||r.tpl==="boundary"){
+    add(r.tpl==="ext"?"Outside walls":"Boundary wall",g.area,"m²",(r.tpl==="ext"?R.ext:R.boundary)*cm*hm*(r.colour?1.5:1));
+    if(r.wash) add("Wash & fungicide",g.area,"m²",R.wash);
+    days+=g.area*(coats/2)/R.pExt*cm*hm; lit.ext+=g.area*coats/R.spread;
+  }
+  if(r.tpl==="room"||r.tpl==="items"||r.tpl==="ceiling"){
+    add("Door frames",qn(r.frames),"",R.frame*cm); add("Doors",qn(r.doorSides),"sides",R.door*cm); add("Window frames",qn(r.winFrames),"",R.window*cm);
+    const n=qn(r.frames)+qn(r.doorSides)+qn(r.winFrames); days+=n/R.pItems; lit.enamel+=(qn(r.frames)*1+qn(r.doorSides)*1.9+qn(r.winFrames)*0.8)*2/12;
+  }
+  if(r.tpl==="day"){ add("Day work",qn(r.days),"days",R.dayRate); days+=qn(r.days); }
+  if(qn(r.makeGood)>0) lines.push({label:"Filling and making good",qty:1,unit:"",rate:r2(qn(r.makeGood)),amt:r2(qn(r.makeGood))});
+  (r.extras||[]).forEach(x=>{ if(qn(x.amount)>0) lines.push({label:x.desc||"Extra",qty:1,unit:"",rate:r2(qn(x.amount)),amt:r2(qn(x.amount))}); });
+  const labour=r2(lines.reduce((a,l)=>a+l.amt,0));
+  return {g,lines,labour,days:Math.round(days*10)/10,lit};
+}
+function qbSum(sv,R=qbRates()){
+  const rooms=(sv.rooms||[]).map(r=>({r,c:qbCalc(r,R)}));
+  const labour=r2(rooms.reduce((a,x)=>a+x.c.labour,0));
+  const daysEst=r1(rooms.reduce((a,x)=>a+x.c.days,0));
+  const days=qn(sv.days)>0?qn(sv.days):Math.max(0.5,Math.ceil(daysEst*2)/2);
+  const L={wall:0,ceiling:0,ext:0,enamel:0}; rooms.forEach(x=>Object.keys(L).forEach(k=>L[k]+=x.c.lit[k]));
+  const litres=Object.fromEntries(Object.entries(L).map(([k,v])=>[k,v>0?Math.ceil(v):0]));
+  const paintCost=r2(litres.wall*R.paintWall+litres.ceiling*R.paintCeiling+litres.ext*R.paintExt+litres.enamel*R.paintEnamel);
+  const nRooms=rooms.filter(x=>x.r.tpl!=="day"&&x.r.tpl!=="items").length;
+  const materials=sv.paint==="client"?0:r2(paintCost*(1+R.markup/100)+nRooms*R.sundries);
+  const byMethod={m2:labour,day:r2(days*R.dayRate),fixed:r2(qn(sv.fixed))};
+  const method=sv.method||"m2";
+  return {rooms,labour,daysEst,days,litres,paintCost,materials,byMethod,method,total:r2(byMethod[method]+materials),perDay:daysEst>0?r2(labour/daysEst):0};
+}
+const qbLitreText=l=>[["wall","wall paint"],["ceiling","ceiling paint"],["ext","outside paint"],["enamel","enamel"]].filter(([k])=>l[k]>0).map(([k,n])=>`${l[k]} L ${n}`).join(", ");
+function qbRoomTitle(r,i){ return (r.name||"").trim()||((QB_TPL.find(t=>t[0]===r.tpl)||[])[1]+" "+(i+1)); }
+function qbRoomFacts(r){
+  const g=qbGeo(r), bits=[];
+  if(r.tpl==="room"||r.tpl==="ceiling"){ const inc=r.inc||{};
+    if(inc.walls&&g.walls) bits.push(`walls ${fm(g.walls)} m²`); if(inc.ceiling&&g.ceil) bits.push(`ceiling ${fm(g.ceil)} m²`+(r.ceilType==="pitched"||r.ceilType==="slope"?" (sloped)":""));
+    if(inc.skirting&&g.skirting) bits.push(`skirting ${fm(g.skirting)} m`); if(inc.cornice&&g.cornice) bits.push(`cornice ${fm(g.cornice)} m`); }
+  if(r.tpl==="ext"||r.tpl==="boundary"){ if(g.area) bits.push(`${fm(g.area)} m²${r.tpl==="boundary"?` (${qn(r.sides)||1} side${qn(r.sides)>1?"s":""})`:""}`); if(r.wash) bits.push("washed and treated for mould"); }
+  if(qn(r.frames)) bits.push(`${qn(r.frames)} door frame${qn(r.frames)>1?"s":""}`); if(qn(r.doorSides)) bits.push(`${qn(r.doorSides)} door side${qn(r.doorSides)>1?"s":""}`); if(qn(r.winFrames)) bits.push(`${qn(r.winFrames)} window frame${qn(r.winFrames)>1?"s":""}`);
+  if(r.tpl==="day"&&qn(r.days)) bits.push(`${fm(qn(r.days))} painter-day${qn(r.days)===1?"":"s"}`);
+  if(r.colour) bits.push("colour change (extra coat)"); if(qn(r.makeGood)) bits.push("filling and making good");
+  (r.extras||[]).forEach(x=>{ if(x.desc&&qn(x.amount)) bits.push(x.desc); });
+  return bits;
+}
+// what a standard room costs in George (labour only), so a room price can be checked against the market
+function qbMarket(r,c){
+  if(r.tpl!=="room"||!(r.inc||{}).walls||!(r.inc||{}).ceiling) return "";
+  const fl=c.g.floor; if(!(fl>=6&&fl<=25)) return "";
+  const wc=c.lines.filter(l=>l.label==="Walls"||l.label==="Ceiling").reduce((a,l)=>a+l.amt,0);
+  const w = wc<850?"below":wc>1900?"above":"within";
+  return `<p class="qb-mkt ${w}">Walls and ceiling ${money0(wc)}: ${w==="within"?"within":w} the usual George range for a room this size (R850–R1,900, labour only).</p>`;
+}
+// quote lines: one per room (with what's included), then paint, replacing lines the builder wrote before
+function qbToQuote(d){
+  const sv=d.survey, R=qbRates(), s=qbSum(sv,R);
+  const keep=(d.items||[]).filter(it=>!it.gen&&(it.desc||+it.rate));
+  const gen=[];
+  if(s.method==="m2"){
+    s.rooms.forEach(({r,c},i)=>{ if(c.labour<=0) return; gen.push({gen:true,desc:`${qbRoomTitle(r,i)}\n${qbRoomFacts(r).join(", ").replace(/^./,m=>m.toUpperCase())}`,rate:String(c.labour),qty:1}); });
+  } else {
+    const what=s.rooms.map(({r},i)=>`${qbRoomTitle(r,i)}: ${qbRoomFacts(r).join(", ")}`).join("\n");
+    if(s.method==="day") gen.push({gen:true,desc:`Labour: ${fm(s.days)} painter-day${s.days===1?"":"s"}\n${what}`,rate:String(R.dayRate),qty:s.days});
+    else gen.push({gen:true,desc:`Labour as described\n${what}`,rate:String(qn(sv.fixed)),qty:1});
+  }
+  if(sv.paint!=="client"&&s.materials>0) gen.push({gen:true,desc:`Paint and materials\n${qbLitreText(s.litres)}, plus sundries`,rate:String(s.materials),qty:1});
+  d.items=[...gen,...keep]; if(!d.items.length) d.items=[{desc:"",rate:"",qty:1}];
+  let n=d.notes||"";
+  const clause="Any hidden defects found once work starts (cracks, damp, loose plaster) will be quoted separately before they are repaired.";
+  if(!n.includes("hidden defects")) n=(n.trim()?n.trim()+"\n":"")+clause;
+  if(sv.paint==="client"){ if(!/Materials are for the clients account/i.test(n)) n=n.replace(/Paint is supplied by us[^\n]*\n?/i,"")+"\nMaterials are for the clients account"; }
+  else n=n.replace(/Please note this estimate is labour only\n?/i,"").replace(/Materials are for the clients account\n?/i,"Paint is supplied by us and itemised on this quote\n");
+  d.notes=n.replace(/\n{3,}/g,"\n\n");
+}
+
+/* ---- job photos and voice notes: saved on the phone first, then sent to the job's folder ---- */
+const JOB_BUCKET="job-photos";
+const localMedia={}; let photoFlushing=false;
+async function mediaUrl(path){
+  if(localMedia[path]) return localMedia[path];
+  const c=urlCache[path]; if(c&&c.exp>Date.now()) return c.url;
+  const {data,error}=await sb.storage.from(JOB_BUCKET).createSignedUrl(path,3600); if(error) throw error;
+  urlCache[path]={url:data.signedUrl,exp:Date.now()+50*60e3}; return data.signedUrl;
+}
+function fillMedia(root=document){
+  root.querySelectorAll("[data-mpath]").forEach(async el=>{
+    try{ let url=localMedia[el.dataset.mpath];
+      if(!url){ const q=await idb.get("media:"+el.dataset.mpath).catch(()=>null); if(q&&q.blob){ url=localMedia[el.dataset.mpath]=URL.createObjectURL(q.blob); } }
+      if(!url) url=await mediaUrl(el.dataset.mpath);
+      el.src=url; }catch(e){ el.classList.add("qb-missing"); }
+  });
+}
+async function queueMedia(path,blob,type){
+  localMedia[path]=URL.createObjectURL(blob);
+  await idb.set("media:"+path,{blob,type});
+  const q=(await idb.get("mediaQueue").catch(()=>null))||[]; q.push(path); await idb.set("mediaQueue",q);
+  flushMedia();
+}
+async function flushMedia(){
+  if(photoFlushing||!navigator.onLine||!user) return; photoFlushing=true;
+  try{ let q=(await idb.get("mediaQueue").catch(()=>null))||[];
+    for(const path of [...q]){
+      const it=await idb.get("media:"+path).catch(()=>null);
+      if(it&&it.blob){ const {error}=await sb.storage.from(JOB_BUCKET).upload(path,it.blob,{contentType:it.type,upsert:true}); if(error&&!/exists/i.test(error.message||"")) break; }
+      q=q.filter(p=>p!==path); await idb.set("mediaQueue",q); await idb.set("media:"+path,null);
+    }
+  }catch(e){} finally{ photoFlushing=false; }
+}
+window.addEventListener("online",()=>setTimeout(flushMedia,1500));
+async function qbAddPhotos(files,room){
+  for(const f of files){
+    try{ const blob=await shrinkImage(f,1600); const path=`${ACCOUNT_OWNER}/${draft.id}/${room.id}-${Date.now().toString(36)}${Math.random().toString(36).slice(2,5)}.jpg`;
+      room.photos=room.photos||[]; room.photos.push({path,at:new Date().toISOString()}); await queueMedia(path,blob,"image/jpeg"); }
+    catch(e){ toast(e?.message||"That photo couldn't be added"); }
+  }
+}
+let recorder=null, recChunks=[], recStart=0, recTimer=null;
+async function qbRecord(room,btn){
+  if(recorder&&recorder.state==="recording"){ recorder.stop(); return; }
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){ toast("This device can't record here. Use the microphone on the keyboard in the notes box instead."); return; }
+  let stream; try{ stream=await navigator.mediaDevices.getUserMedia({audio:true}); }catch(e){ toast("Allow the microphone to record a voice note."); return; }
+  const type=["audio/mp4","audio/webm"].find(t=>MediaRecorder.isTypeSupported?.(t))||"";
+  recorder=new MediaRecorder(stream,type?{mimeType:type}:undefined); recChunks=[]; recStart=Date.now();
+  recorder.ondataavailable=e=>{ if(e.data.size) recChunks.push(e.data); };
+  recorder.onstop=async()=>{ clearInterval(recTimer); stream.getTracks().forEach(t=>t.stop());
+    const mt=(recorder.mimeType||type||"audio/mp4").split(";")[0]; const blob=new Blob(recChunks,{type:mt}); recorder=null;
+    if(blob.size<800){ toast("Too short to keep"); rerenderKeep(); return; }
+    const path=`${ACCOUNT_OWNER}/${draft.id}/${room.id}-v${Date.now().toString(36)}.${mt.includes("webm")?"webm":"m4a"}`;
+    room.voice=room.voice||[]; room.voice.push({path,at:new Date().toISOString(),secs:Math.round((Date.now()-recStart)/1000)});
+    await queueMedia(path,blob,mt); toast("Voice note added. Save the quote to keep it."); rerenderKeep(); };
+  recorder.start();
+  btn.classList.add("rec"); const tick=()=>{ const s=Math.round((Date.now()-recStart)/1000); btn.textContent=`Stop recording ${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`; }; tick(); recTimer=setInterval(tick,500);
+}
+function qbViewer(path,onDelete){
+  document.querySelector(".qb-view")?.remove();
+  const el=document.createElement("div"); el.className="qb-view"; el.setAttribute("role","dialog");
+  el.innerHTML=`<img data-mpath="${esc(path)}" alt="Job photo"><div class="btns"><button class="btn" data-x="close">Close</button>${onDelete?`<button class="btn danger" data-x="del">Delete photo</button>`:""}</div>`;
+  document.body.appendChild(el); fillMedia(el);
+  el.onclick=e=>{ const x=e.target.dataset.x; if(x==="close"||e.target===el) el.remove();
+    if(x==="del"){ if(!e.target.classList.contains("arm")){ e.target.classList.add("arm"); e.target.textContent="Tap again to delete"; return; } onDelete(); el.remove(); } };
+}
+
+/* ---- the Measure page ---- */
+const qbStep=(rid,k,v,label)=>`<div class="qb-step"><span class="label">${label}</span><div><button type="button" class="icon-btn" data-qstep="${rid}|${k}|-1" aria-label="Fewer ${esc(label)}">−</button><b>${qn(v)}</b><button type="button" class="icon-btn" data-qstep="${rid}|${k}|1" aria-label="More ${esc(label)}">+</button></div></div>`;
+const qbIn=(rid,k,v,label,ph="",mode="decimal")=>`<label class="field"><span class="label">${label}</span><input data-qr="${rid}|${k}" inputmode="${mode}" value="${esc(v??"")}" placeholder="${esc(ph)}"></label>`;
+const qbChk=(rid,k,on,label)=>`<label class="check"><input type="checkbox" data-qc="${rid}|${k}" ${on?"checked":""}> ${label}</label>`;
+const qbChips=(rid,k,cur,opts)=>`<div class="pills">${opts.map(([v,l])=>`<button type="button" class="chip" data-qpick="${rid}|${k}|${v}" aria-pressed="${cur===v}">${l}</button>`).join("")}</div>`;
+function qbFigsHTML(r){
+  const c=qbCalc(r);
+  return `<table class="qb-tbl">${c.lines.map(l=>`<tr><td>${esc(l.label)}</td><td>${l.unit?`${fm(l.qty)} ${l.unit} × ${money(l.rate)}`:""}</td><td>${money(l.amt)}</td></tr>`).join("")||`<tr><td colspan="3" class="sub">Add measurements to see the price.</td></tr>`}
+    <tr class="qb-tot"><td>Room total</td><td>${c.days?`about ${fm(c.days)} painter-day${c.days===1?"":"s"}`:""}</td><td>${money(c.labour)}</td></tr></table>${qbMarket(r,c)}`;
+}
+function qbGeoLine(r){
+  const g=qbGeo(r);
+  if(r.tpl==="ext"||r.tpl==="boundary") return `${fm(g.area||0)} m² to paint`;
+  if(r.tpl!=="room"&&r.tpl!=="ceiling") return "";
+  return [r.tpl==="room"?`Walls ${fm(g.walls)} m²`:"",`Ceiling ${fm(g.ceil)} m²${g.floor&&Math.abs(g.ceil-g.floor)>0.2?` (floor ${fm(g.floor)} m²)`:""}`,r.tpl==="room"?`Skirting ${fm(g.skirting)} m`:""].filter(Boolean).join(" · ");
+}
+function qbRoomEditor(r,i){
+  const id=r.id, g=qbGeo(r), t=r.tpl;
+  const media=`
+    <div class="qb-sub"><h3>Notes</h3>
+      <textarea data-qr="${id}|notes" rows="3" placeholder="Tap the microphone on the keyboard and talk, e.g. crack above the window, client wants a feature wall">${esc(r.notes||"")}</textarea>
+      <div class="qb-media">${(r.photos||[]).map((p,k)=>`<button type="button" class="qb-th" data-qphoto="${id}|${k}"><img data-mpath="${esc(p.path)}" alt="Photo ${k+1}"></button>`).join("")}
+        <label class="qb-add" for="qbp-${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Photo</span></label>
+        <input id="qbp-${id}" type="file" accept="image/*" multiple hidden data-qfile="${id}"></div>
+      ${(r.voice||[]).map((v,k)=>`<div class="qb-voice"><audio controls preload="none" data-mpath="${esc(v.path)}"></audio><span class="sub">${niceDate(v.at.slice(0,10))}${v.secs?` · ${v.secs}s`:""}</span><button type="button" class="icon-btn" data-qrmv="${id}|${k}" aria-label="Delete voice note">✕</button></div>`).join("")}
+      <button type="button" class="btn small" data-qrec="${id}">Record a voice note</button>
+    </div>`;
+  const extras=`
+    <div class="qb-sub"><h3>Extras</h3>
+      ${qbIn(id,"makeGood",r.makeGood,"Filling and making good (R)","e.g. 450")}
+      ${(r.extras||[]).map((x,k)=>`<div class="qb-extra"><input data-qx="${id}|${k}|desc" value="${esc(x.desc)}" placeholder="What, e.g. Paint front gate"><input data-qx="${id}|${k}|amount" inputmode="decimal" value="${esc(x.amount)}" placeholder="R"><button type="button" class="icon-btn" data-qxrm="${id}|${k}" aria-label="Remove extra">✕</button></div>`).join("")}
+      <button type="button" class="link small-link" data-qxadd="${id}">+ Add an extra item</button>
+    </div>`;
+  const cond=`<div class="qb-sub"><h3>Condition</h3>${qbChips(id,"cond",r.cond,QB_COND.map(c=>[c[0],c[1]]))}
+      ${qbChk(id,"colour",r.colour,"Colour change (adds a coat)")}${t!=="items"?qbChk(id,"high",r.high,"High or difficult access (+25%)"):""}</div>`;
+  let body="";
+  if(t==="room"||t==="ceiling"){
+    const inc=r.inc||{};
+    body=`
+    ${t==="room"?qbChips(id,"mode",r.mode,[["box","Simple room"],["walls","Measure each wall"]]):""}
+    <div class="grid3">${qbIn(id,"L",r.L,r.ceilType==="pitched"?"Length (along the ridge) m":"Length m","4.0")}${qbIn(id,"W",r.W,r.ceilType==="pitched"?"Width (gable wall) m":"Width m","3.5")}${qbIn(id,"H",r.H,g.needsApex?"Wall height to eaves m":"Height m","2.6")}</div>
+    ${r.mode==="walls"&&t==="room"?`<div class="qb-walls">${(r.walls||[]).map((w,k)=>`<div class="qb-wall"><span class="qb-wn">Wall ${k+1}</span>
+        <select data-qw="${id}|${k}|type">${[["straight","Straight"],["gable","Gable"],["slope","Sloping top"],["custom","Type m²"]].map(([v,l])=>`<option value="${v}" ${w.type===v?"selected":""}>${l}</option>`).join("")}</select>
+        ${w.type==="custom"?`<input data-qw="${id}|${k}|custom" inputmode="decimal" value="${esc(w.custom||"")}" placeholder="m²">`:`<input data-qw="${id}|${k}|len" inputmode="decimal" value="${esc(w.len||"")}" placeholder="Length m">`}
+        <button type="button" class="icon-btn" data-qwrm="${id}|${k}" aria-label="Remove wall">✕</button></div>`).join("")}
+      <button type="button" class="link small-link" data-qwadd="${id}">+ Add a wall</button>
+      <p class="sub" style="margin:0">Gable: the height to the eaves plus the triangle up to the apex. Sloping top: a wall that rises from the eaves to the apex height.</p></div>`:""}
+    <label class="field"><span class="label">Ceiling</span><select data-qsel="${id}|ceilType">${[["flat","Flat"],["pitched","Pitched (slopes both sides)"],["slope","Single slope"],["custom","Type the m²"]].map(([v,l])=>`<option value="${v}" ${r.ceilType===v?"selected":""}>${l}</option>`).join("")}</select></label>
+    ${g.needsApex?qbIn(id,"apex",r.apex,"Height at the highest point (apex) m","4.5"):""}
+    ${r.ceilType==="custom"?qbIn(id,"ceilCustom",r.ceilCustom,"Ceiling m²"):""}
+    ${t==="room"?`<div class="qb-steps">${qbStep(id,"doors",r.doors,"Doors")}${qbStep(id,"windows",r.windows,"Windows")}</div>
+    ${qbIn(id,"openM2",r.openM2,"Other openings to leave out (m²)","e.g. 3.2 for a sliding door")}`:""}
+    <p class="qb-geo" id="qbg-${id}">${qbGeoLine(r)}</p>
+    <div class="qb-sub"><h3>What's being painted</h3>
+      <div class="qb-inc">${t==="room"?qbChk(id,"inc.walls",inc.walls,"Walls"):""}${qbChk(id,"inc.ceiling",inc.ceiling,"Ceiling")}${t==="room"?qbChk(id,"inc.skirting",inc.skirting,"Skirting"):""}${qbChk(id,"inc.cornice",inc.cornice,"Cornice")}</div>
+      ${t==="room"?`<div class="qb-steps">${qbStep(id,"frames",r.frames,"Door frames")}${qbStep(id,"doorSides",r.doorSides,"Door sides")}${qbStep(id,"winFrames",r.winFrames,"Window frames")}</div>
+      ${inc.skirting?qbIn(id,"skirtM",r.skirtM,"Skirting metres (worked out for you; type to change)",fm(qbGeo({...r,skirtM:""}).skirting)):""}`:""}
+    </div>${cond}`;
+  } else if(t==="ext"||t==="boundary"){
+    body=`<div class="grid3">${qbIn(id,"L",r.L,"Length m",t==="ext"?"30":"40")}${qbIn(id,"H",r.H,"Height m",t==="ext"?"2.7":"1.8")}${t==="boundary"?`<div>${qbStep(id,"sides",r.sides,"Sides")}</div>`:""}</div>
+    ${t==="ext"?`<p class="sub" style="margin:0">Length is all the way round the walls being painted.</p><div class="qb-steps">${qbStep(id,"doors",r.doors,"Doors")}${qbStep(id,"windows",r.windows,"Windows")}</div>`:""}
+    ${qbIn(id,"openM2",r.openM2,"Other areas to leave out (m²)","e.g. garage door 5")}
+    <p class="qb-geo" id="qbg-${id}">${qbGeoLine(r)}</p>
+    ${qbChk(id,"wash",r.wash,"High-pressure wash and mould treatment first")}${cond}`;
+  } else if(t==="items"){
+    body=`<div class="qb-steps">${qbStep(id,"frames",r.frames,"Door frames")}${qbStep(id,"doorSides",r.doorSides,"Door sides")}${qbStep(id,"winFrames",r.winFrames,"Window frames")}</div>${cond}`;
+  } else {
+    body=`${qbIn(id,"days",r.days,"Painter-days","1")}<p class="sub" style="margin:0">For jobs you can't measure. Half a day is 0.5.</p>`;
+  }
+  return `<div class="qb-ed">
+    <label class="field"><span class="label">Name</span><input data-qr="${id}|name" list="qb-names" value="${esc(r.name)}" placeholder="${esc(qbRoomTitle({...r,name:""},i))}"></label>
+    ${body}${extras}
+    <div class="qb-figs" id="qbf-${id}">${qbFigsHTML(r)}</div>
+    ${media}
+    <div class="btns" style="justify-content:space-between"><button type="button" class="btn small" data-qcopy="${id}">Copy this room</button><button type="button" class="btn small danger" data-qdel="${id}">Remove</button></div>
+  </div>`;
+}
+function qbSummaryHTML(d){
+  const sv=d.survey, s=qbSum(sv), R=qbRates();
+  const opt=(k,label,val,note)=>`<button type="button" class="qb-m" data-qmethod="${k}" aria-pressed="${s.method===k}"><span class="label">${label}</span><b>${k==="fixed"&&!qn(sv.fixed)?"Type it":money0(val)}</b><span class="sub">${note}</span></button>`;
+  return `<h2>Price</h2>
+    <div class="qb-ms">${opt("m2","By m²",s.byMethod.m2,"Measured rates")}${opt("day","Day rate",s.byMethod.day,`${fm(s.days)} day${s.days===1?"":"s"} × ${money0(R.dayRate)}`)}${opt("fixed","Fixed price",s.byMethod.fixed,"Your own figure")}</div>
+    ${s.method==="day"?qbIn("_s","days",sv.days,`Painter-days (estimate ${fm(s.daysEst)})`,String(s.days)):""}
+    ${s.method==="fixed"?qbIn("_s","fixed",sv.fixed,"Fixed labour price (R)"):""}
+    ${s.daysEst>0?`<p class="sub" style="margin:0">About ${fm(s.daysEst)} painter-days of work. ${s.method==="m2"?`By m² that pays about ${money0(s.perDay)} per painter-day.`:""}</p>`:""}
+    <h3 class="qb-h3">Paint</h3>
+    ${qbChips("_s","paint",sv.paint||"charge",[["charge",`We supply it (cost +${R.markup}%)`],["client","Client supplies it"]])}
+    <p class="sub" style="margin:0">${qbLitreText(s.litres)?`Needed: ${qbLitreText(s.litres)}.`:"Add measurements to work out the paint."}${sv.paint!=="client"&&s.materials?` Paint ${money(s.paintCost)} + ${R.markup}% + sundries = <b>${money(s.materials)}</b>`:""}</p>
+    <div class="qb-total"><span class="label">Quote total</span><b>${money(s.total)}</b></div>`;
+}
+function renderMeasure(app){
+  if(snapOf!==draft) markClean();
+  const d=draft; d.survey=d.survey||{site:"",rooms:[],paint:"charge",method:"m2",fixed:"",days:""}; const sv=d.survey;
+  if(ui.qbOpen===undefined) ui.qbOpen=sv.rooms[0]?.id||"";
+  const cAddr=d.client.address||S.clients[d.clientId]?.address||"";
+  const clientOpts=Object.entries(S.clients).filter(([,c])=>(c.currency||"GBP")===docCur(d)).sort((a,b)=>a[1].name.localeCompare(b[1].name)).map(([id,c])=>`<option value="${id}" ${d.clientId===id?"selected":""}>${esc(c.name)}</option>`).join("");
+  const others=Object.entries(S.invoices).filter(([k,x])=>k!==d.id&&x.type==="quote"&&d.clientId&&x.clientId===d.clientId&&x.survey&&(x.survey.rooms||[]).length);
+  app.innerHTML=`
+  ${docHead(d,"measure")}
+  <div class="card">
+    <h2>Client and site</h2>
+    ${clientOpts?`<label class="field"><span class="label">Client</span><select id="qb-client"><option value="">New client (type below)</option>${clientOpts}</select></label>`:""}
+    ${d.clientId?"":`<label class="field"><span class="label">Client name</span><input id="qb-cname" value="${esc(d.client.name)}"></label>`}
+    <label class="field"><span class="label">Site address</span><textarea data-qr="_s|site" rows="2" placeholder="Where the work is">${esc(sv.site||"")}</textarea></label>
+    ${cAddr&&!sv.site?`<button type="button" class="link small-link" id="qb-same">Same as the client's address</button>`:""}
+    ${others.length?`<p class="sub" style="margin:0">Earlier jobs for this client: ${others.map(([k,x])=>`<button type="button" class="link small-link" data-qprev="${k}">${esc(x.number)}</button>`).join(" ")}</p>`:""}
+  </div>
+  <datalist id="qb-names">${QB_NAMES.map(n=>`<option value="${n}">`).join("")}</datalist>
+  <div class="qb-rooms">${sv.rooms.map((r,i)=>{ const open=ui.qbOpen===r.id, c=qbCalc(r);
+    return `<section class="card qb-room${open?" open":""}"><button type="button" class="qb-hd" data-qopen="${r.id}" aria-expanded="${open}">
+      <span><b>${esc(qbRoomTitle(r,i))}</b><span class="sub" id="qbh-${r.id}">${esc(qbGeoLine(r)||((QB_TPL.find(x=>x[0]===r.tpl)||[])[2]))}</span></span>
+      <span class="qb-amt" id="qba-${r.id}">${money0(c.labour)}</span>${(r.photos||[]).length?`<span class="qb-pc">${r.photos.length} photo${r.photos.length>1?"s":""}</span>`:""}</button>
+      ${open?qbRoomEditor(r,i):""}</section>`; }).join("")}</div>
+  <div class="card"><h2>${sv.rooms.length?"Add another":"What are you pricing?"}</h2>
+    <div class="qb-tpls">${QB_TPL.map(([k,l,n])=>`<button type="button" class="qb-tpl" data-qadd="${k}"><b>${l}</b><span class="sub">${n}</span></button>`).join("")}</div></div>
+  ${sv.rooms.length?`<div class="card" id="qb-sum">${qbSummaryHTML(d)}</div>`:""}
+  <div style="height:72px"></div>
+  <div class="actionbar docbar"><span class="ab-fig"><span class="label">Quote total</span><b id="ab-amt">${money(qbSum(sv).total)}</b></span>
+    <button class="btn" id="qb-save">Save</button><button class="btn primary" id="qb-put">Put on quote</button></div>`;
+  bindDocHead(app); fillMedia(app);
+  const room=id=>sv.rooms.find(r=>r.id===id);
+  const setPath=(o,k,v)=>{ const ks=k.split("."); let t=o; ks.slice(0,-1).forEach(x=>t=t[x]=t[x]||{}); t[ks[ks.length-1]]=v; };
+  const refresh=id=>{ const r=room(id); if(r){ const a=$("#qba-"+id); if(a) a.textContent=money0(qbCalc(r).labour); const h=$("#qbh-"+id); if(h) h.textContent=qbGeoLine(r); const g=$("#qbg-"+id); if(g) g.textContent=qbGeoLine(r); const f=$("#qbf-"+id); if(f) f.innerHTML=qbFigsHTML(r); }
+    const sm=$("#qb-sum"); if(sm){ const act=document.activeElement, key=act?.dataset?.qr; if(!(key&&key.startsWith("_s|"))) sm.innerHTML=qbSummaryHTML(d); }
+    const ab=$("#ab-amt"); if(ab) ab.textContent=money(qbSum(sv).total); const dh=$("#dh-amt"); if(dh) dh.textContent=money(totals(d).total); };
+  app.oninput=e=>{ const el=e.target;
+    if(el.dataset.qr){ const [id,k]=el.dataset.qr.split("|"); if(id==="_s"){ sv[k]=el.value; const sm=$("#qb-sum"); const ab=$("#ab-amt"); if(ab) ab.textContent=money(qbSum(sv).total);
+        if(k!=="site"&&sm){ const s=qbSum(sv); sm.querySelectorAll("[data-qmethod]").forEach(b=>{ const m=b.dataset.qmethod; b.querySelector("b").textContent=m==="fixed"&&!qn(sv.fixed)?"Type it":money0(s.byMethod[m]); }); const tb=sm.querySelector(".qb-total b"); if(tb) tb.textContent=money(s.total); } return; }
+      const r=room(id); if(r){ r[k]=el.value; if(k!=="notes"&&k!=="name") refresh(id); } }
+    if(el.dataset.qw){ const [id,k,f]=el.dataset.qw.split("|"); const r=room(id); if(r&&f!=="type"){ r.walls[+k][f]=el.value; refresh(id); } }
+    if(el.dataset.qx){ const [id,k,f]=el.dataset.qx.split("|"); const r=room(id); if(r){ r.extras[+k][f]=el.value; refresh(id); } }
+  };
+  app.onchange=async e=>{ const el=e.target;
+    if(el.dataset.qc){ const [id,k]=el.dataset.qc.split("|"); const r=room(id); if(r){ setPath(r,k,el.checked); rerenderKeep(); } }
+    if(el.dataset.qsel){ const [id,k]=el.dataset.qsel.split("|"); const r=room(id); if(r){ r[k]=el.value; rerenderKeep(); } }
+    if(el.dataset.qw){ const [id,k,f]=el.dataset.qw.split("|"); const r=room(id); if(r&&f==="type"){ r.walls[+k].type=el.value; rerenderKeep(); } }
+    if(el.dataset.qfile){ const r=room(el.dataset.qfile); if(r&&el.files.length){ await qbAddPhotos([...el.files],r); toast("Photo added. Save the quote to keep it."); rerenderKeep(); } }
+    if(el.id==="qb-client"){ const c=S.clients[el.value]; d.clientId=el.value; d.client=c?{name:c.name,address:c.address||"",phone:c.phone||"",email:c.email||""}:{name:"",address:"",phone:"",email:""}; rerenderKeep(); }
+    if(el.id==="qb-cname"){ d.client.name=el.value; }
+  };
+  app.onclick=async e=>{ const b=e.target.closest("button,label.qb-add"); if(!b) return; const ds=b.dataset;
+    if(ds.qadd){ const r=qbNewRoom(ds.qadd); if(ds.qadd==="room"&&sv.rooms.some(x=>x.tpl==="room")) r.H=[...sv.rooms].reverse().find(x=>x.tpl==="room").H; sv.rooms.push(r); ui.qbOpen=r.id; render(); const el=document.querySelector(`[data-qopen="${r.id}"]`); if(el) el.scrollIntoView({block:"start"}); return; }
+    if(ds.qopen){ ui.qbOpen=ui.qbOpen===ds.qopen?"":ds.qopen; render(); const el=document.querySelector(`[data-qopen="${ds.qopen}"]`); if(el) el.scrollIntoView({block:"start"}); return; }
+    if(ds.qstep){ const [id,k,n]=ds.qstep.split("|"); const r=room(id); if(r){ r[k]=Math.max(k==="sides"?1:0,qn(r[k])+(+n)); rerenderKeep(); } return; }
+    if(ds.qpick){ const [id,k,v]=ds.qpick.split("|"); if(id==="_s") sv[k]=v; else { const r=room(id); if(!r) return; r[k]=v; if(k==="mode"&&v==="walls"&&!(r.walls||[]).length){ const L=r.L||"",W=r.W||""; r.walls=[{type:"straight",len:L},{type:"straight",len:W},{type:"straight",len:L},{type:"straight",len:W}]; } } rerenderKeep(); return; }
+    if(ds.qmethod){ sv.method=ds.qmethod; rerenderKeep(); return; }
+    if(ds.qwadd){ const r=room(ds.qwadd); r.walls=r.walls||[]; r.walls.push({type:"straight",len:""}); rerenderKeep(); return; }
+    if(ds.qwrm){ const [id,k]=ds.qwrm.split("|"); room(id).walls.splice(+k,1); rerenderKeep(); return; }
+    if(ds.qxadd){ const r=room(ds.qxadd); r.extras=r.extras||[]; r.extras.push({desc:"",amount:""}); rerenderKeep(); return; }
+    if(ds.qxrm){ const [id,k]=ds.qxrm.split("|"); room(id).extras.splice(+k,1); rerenderKeep(); return; }
+    if(ds.qrmv){ const [id,k]=ds.qrmv.split("|"); const r=room(id); const v=r.voice.splice(+k,1)[0]; if(v) sb.storage.from(JOB_BUCKET).remove([v.path]).catch(()=>{}); rerenderKeep(); return; }
+    if(ds.qrec){ qbRecord(room(ds.qrec),b); return; }
+    if(ds.qphoto){ const [id,k]=ds.qphoto.split("|"); const r=room(id); const p=r.photos[+k]; qbViewer(p.path,()=>{ r.photos.splice(+k,1); sb.storage.from(JOB_BUCKET).remove([p.path]).catch(()=>{}); rerenderKeep(); }); return; }
+    if(ds.qcopy){ const r=room(ds.qcopy); const c={...JSON.parse(JSON.stringify(r)),id:uid("rm"),name:(r.name?r.name+" (copy)":""),photos:[],voice:[],notes:""}; sv.rooms.splice(sv.rooms.indexOf(r)+1,0,c); ui.qbOpen=c.id; rerenderKeep(); toast("Room copied. Change the name and sizes."); return; }
+    if(ds.qdel){ if(!b.classList.contains("arm")){ b.classList.add("arm"); b.textContent="Tap again to remove"; setTimeout(()=>{ if(b.isConnected){ b.classList.remove("arm"); b.textContent="Remove"; } },4000); return; }
+      sv.rooms=sv.rooms.filter(r=>r.id!==ds.qdel); rerenderKeep(); return; }
+    if(ds.qprev){ if(guardLeave(()=>openDocMeasure(ds.qprev))) return; openDocMeasure(ds.qprev); return; }
+    if(b.id==="qb-same"){ sv.site=cAddr; rerenderKeep(); return; }
+    if(b.id==="qb-save"){ await saveDoc(false); rerenderKeep(); return; }
+    if(b.id==="qb-put"){ if(!sv.rooms.length){ toast("Add a room or area first"); return; } if(sv.method==="fixed"&&!qn(sv.fixed)){ toast("Type the fixed price first"); return; }
+      qbToQuote(d); params={...params,view:"edit"}; render(); scrollTo(0,0); toast("Quote lines written. Check them, then save."); return; }
+  };
+}
+function openDocMeasure(id){ draft={id,...JSON.parse(JSON.stringify(S.invoices[id]))}; norm(draft); ui.qbOpen=undefined; go("doc",{view:"measure"}); }
+
+/* ---- client file: photos and site notes from every measured job ---- */
+function clientJobFiles(cid){
+  const jobs=Object.entries(S.invoices).filter(([,x])=>x.type==="quote"&&x.clientId===cid&&x.survey&&(x.survey.rooms||[]).length).sort((a,b)=>b[1].date.localeCompare(a[1].date));
+  if(!jobs.length) return "";
+  return `<div class="sect"><h2>Job photos &amp; notes</h2><span class="sub">${jobs.length} job${jobs.length>1?"s":""}</span></div>
+  ${jobs.map(([k,x])=>{ const ph=x.survey.rooms.flatMap(r=>(r.photos||[]).map(p=>({...p,room:r.name}))); const notes=x.survey.rooms.filter(r=>(r.notes||"").trim());
+    return `<div class="card qb-file"><div class="qb-fh"><b>${esc(x.number)}</b><span class="sub">${ukDate(x.date)}${x.survey.site?` · ${esc(x.survey.site.split("\n")[0])}`:""}</span><button type="button" class="btn small" data-qopenq="${k}">Open</button></div>
+      ${ph.length?`<div class="qb-media">${ph.slice(0,12).map(p=>`<button type="button" class="qb-th" data-qview="${esc(p.path)}"><img data-mpath="${esc(p.path)}" alt="${esc(p.room||"Job photo")}"></button>`).join("")}${ph.length>12?`<span class="sub">+${ph.length-12} more</span>`:""}</div>`:""}
+      ${notes.map(r=>`<p class="sub" style="margin:0"><b>${esc(r.name||"Room")}:</b> ${esc(r.notes)}</p>`).join("")}
+    </div>`; }).join("")}`;
 }
 
 const SCREENS={setaside:renderSetAside,week:renderWeek,team:renderTeam,worker:renderWorker,workerEdit:renderWorkerEdit,workDay:renderWorkDay,workerPay:renderWorkerPay,items:renderItems,itemEdit:renderItemEdit,home:renderHome,clients:renderClients,client:renderClient,clientEdit:renderClientEdit,quotes:a=>docList(a,"quote"),invoices:a=>docList(a,"invoice"),
