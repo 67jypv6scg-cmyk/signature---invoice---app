@@ -687,6 +687,15 @@ nav.tabs button[aria-current="page"]::after{right:calc(-1 * var(--sh));backgroun
   nav.tabs button{border-radius:13px 13px 0 0;height:38px;font-size:9.5px;letter-spacing:.02em;padding:0 2px}
   nav.tabs button[aria-current="page"]{--sh:14px;flex:1.6 1 0;height:44px;border-radius:16px 16px 0 0;font-size:11.5px;letter-spacing:.05em}
 }
+/* receipts: who paid / what for */
+.seg2.seg-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.seg2 button{font-size:.9rem;line-height:1.25}
+.alloc{display:grid;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px}
+.alloc-row{display:grid;grid-template-columns:minmax(0,1fr) 110px 36px;gap:8px;align-items:center}
+.partner-card{display:grid;gap:14px}
+.partner-card .label{display:block}
+.partner-card b{display:block;font-size:1.3rem;font-weight:800;margin:2px 0}
+@media (min-width:700px){.partner-card{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.pc-side{border-left:1px solid var(--line);padding-left:16px}}
 </style>
 </head>
 <body>
@@ -750,6 +759,24 @@ const PAINTER_PAID = "Paid by painter";
 const painterMats = (wid,cid) => allExpenses().filter(e=>e.owedTo===wid&&(cid===undefined||(e.clientId||"")===(cid||"")));
 const painterReimb = (wid,cid) => allExpenses().filter(e=>e.workerId===wid&&e.category===REIMB&&(cid===undefined||(e.clientId||"")===(cid||"")));
 const matsOwedTo = (wid,cid) => r2(painterMats(wid,cid).reduce((a,e)=>a+e.amount,0)-painterReimb(wid,cid).reduce((a,e)=>a+e.amount,0));
+/* South Africa: Brad and Daryl run the business together. Every receipt says who paid (Brad, Daryl or someone else)
+   and what it's for: one client's job, running the business (shared 50/50), or split between jobs and the business. */
+const PARTNERS = ["Brad","Daryl"], THIRD = "Someone else";
+const SA_METHODS = ["Card","Cash","EFT / bank transfer","Mobile app","Other"];
+const isSA = e => (e.currency||"GBP")==="ZAR";
+function expSplit(e){
+  const amt=r2(+e.amount||0);
+  if(e.use==="job") return {jobs:e.clientId?[{clientId:e.clientId,documentId:e.documentId||"",amount:amt}]:[],business:e.clientId?0:amt};
+  if(e.use==="split"){ const jobs=(e.allocations||[]).filter(a=>a.clientId&&+a.amount>0).map(a=>({...a,amount:r2(a.amount)})); return {jobs,business:r2(Math.max(0,amt-jobs.reduce((t,a)=>t+a.amount,0)))}; }
+  return {jobs:[],business:amt};
+}
+// the business share of everything Brad or Daryl paid, split 50/50: positive means Daryl owes Brad
+function partnerBalance(){
+  let bal=0; allExpenses().forEach(e=>{ if(!isSA(e)) return; const half=expSplit(e).business/2;
+    if(e.paidBy==="Brad") bal+=half; else if(e.paidBy==="Daryl") bal-=half; }); return r2(bal); }
+// money someone outside the business paid for us and hasn't been paid back yet
+const owedToOthers = () => allExpenses().filter(e=>isSA(e)&&e.paidBy===THIRD&&!e.repaid);
+const payerLabel = e => e.paidBy===THIRD?(e.payerName||"Someone else"):(e.paidBy||"");
 const DIRECT = "Paid directly to painters";
 const METHODS = ["Bank transfer","Cash","Card","Cheque","Mobile app","Other",DIRECT];
 const isDirect = p => p && p.method===DIRECT;
@@ -897,8 +924,8 @@ function docToRow(id,i){
 }
 const rowToClient = r => ({name:r.name, address:r.address||"", phone:r.phone||"", email:r.email||"", notes:r.notes||"", source:r.source||"", currency:r.currency||"GBP", ...(r.history?{history:r.history}:{})});
 const clientToRow = (id,c) => ({id, name:c.name||"", address:c.address||"", phone:c.phone||"", email:c.email||"", notes:c.notes||"", source:c.source||"", currency:c.currency||activeCur(), history:c.history||null});
-const rowToExp = r => ({date:r.date, supplier:r.supplier||"", category:r.category, amount:+r.amount, method:r.method||"", clientId:r.client_id||"", notes:r.notes||"", receipts:r.receipts||[], source:r.source||"", workerId:r.worker_id||"", linkedPaymentId:r.linked_payment_id||"", documentId:r.document_id||"", owedTo:r.owed_to||"", currency:r.currency||"GBP"});
-const expToRow = (id,e) => ({id, date:e.date, supplier:e.supplier||"", category:e.category||"otherExpenses", amount:r2(e.amount), method:e.method||"", client_id:nn(e.clientId), notes:e.notes||"", receipts:e.receipts||[], source:e.source||"", worker_id:nn(e.workerId), linked_payment_id:nn(e.linkedPaymentId), document_id:nn(e.documentId), owed_to:nn(e.owedTo), currency:e.currency||activeCur()});
+const rowToExp = r => ({date:r.date, supplier:r.supplier||"", category:r.category, amount:+r.amount, method:r.method||"", clientId:r.client_id||"", notes:r.notes||"", receipts:r.receipts||[], source:r.source||"", workerId:r.worker_id||"", linkedPaymentId:r.linked_payment_id||"", documentId:r.document_id||"", owedTo:r.owed_to||"", currency:r.currency||"GBP", paidBy:r.paid_by||"", payerName:r.payer_name||"", use:r.use||"", allocations:r.allocations||[], repaid:!!r.repaid});
+const expToRow = (id,e) => ({id, date:e.date, supplier:e.supplier||"", category:e.category||"otherExpenses", amount:r2(e.amount), method:e.method||"", client_id:nn(e.clientId), notes:e.notes||"", receipts:e.receipts||[], source:e.source||"", worker_id:nn(e.workerId), linked_payment_id:nn(e.linkedPaymentId), document_id:nn(e.documentId), owed_to:nn(e.owedTo), currency:e.currency||activeCur(), paid_by:e.paidBy||null, payer_name:e.payerName||"", use:e.use||null, allocations:e.allocations||[], repaid:!!e.repaid});
 
 async function fetchAll(table){
   const out=[]; const step=1000;
@@ -1054,8 +1081,8 @@ addEventListener("online",async()=>{ netOffline=false; netBadge(); await flushOu
 addEventListener("offline",()=>{ netOffline=true; netBadge(); });
 
 /* ---- updates: tell whoever is using the app when a newer version has been put live ---- */
-const APP_VERSION="2026-12-06.1";
-const APP_NOTE="New full-width ribbon across the top";
+const APP_VERSION="2026-12-07.1";
+const APP_NOTE="Receipts now record who paid (Brad, Daryl or someone else) and split shared costs 50/50";
 let updShown=false;
 async function checkForUpdate(){
   if(updShown||!navigator.onLine) return;
@@ -2211,6 +2238,17 @@ function yearCSV(Y){
 }
 
 /* ================= EXPENSES ================= */
+// who owes whom between Brad and Daryl, plus anyone outside the business waiting to be paid back
+function partnerCard(){
+  const bal=partnerBalance(), others=owedToOthers(), tot=r2(others.reduce((t,e)=>t+e.amount,0));
+  const shared=r2(allExpenses().filter(isSA).reduce((t,e)=>t+expSplit(e).business,0));
+  return `<div class="card partner-card">
+    <div class="pc-main"><span class="label">Between Brad and Daryl</span>
+      <b>${Math.abs(bal)<0.005?"All square":bal>0?`Daryl owes Brad ${money(bal)}`:`Brad owes Daryl ${money(-bal)}`}</b>
+      <span class="sub">Shared business costs so far ${money(shared)}, split 50/50. Job costs are charged to the client.</span></div>
+    ${others.length?`<div class="pc-side"><span class="label">Owed to others</span><b>${money(tot)}</b><span class="sub">${others.length} receipt${others.length===1?"":"s"} to pay back: ${esc([...new Set(others.map(payerLabel))].join(", "))}</span></div>`:""}
+  </div>`;
+}
 function renderExpenses(app){
   let list=taxExpenses();
   if(ui.expQ){ const q=ui.expQ.toLowerCase(); list=list.filter(e=>[e.supplier,e.notes,CAT[e.category]].join(" ").toLowerCase().includes(q)); }
@@ -2226,11 +2264,12 @@ function renderExpenses(app){
     <input id="exp-q" type="search" placeholder="Search" value="${esc(ui.expQ)}">
     <select id="exp-cat"><option value="">All categories</option>${CATS.map(([k,l])=>`<option value="${k}" ${ui.expCat===k?"selected":""}>${l}</option>`).join("")}</select>
   </div>
+  ${activeCur()==="ZAR"?partnerCard():""}
   <div class="pills"><button class="pill" id="exp-miss" aria-pressed="${!!ui.expMissing}">Missing a receipt (${taxExpenses().filter(noRcpt).length})</button></div>
   ${Object.keys(groups).length>1?`<div class="btns" style="justify-content:flex-end;margin:4px 0 -4px"><button class="btn small" id="exp-all">${Object.keys(groups).every(k=>expMonthOpen(k))?"Collapse all":"Expand all"}</button></div>`:""}
   ${loading("expenses")?`<div class="empty">Loading…</div>`:Object.keys(groups).length?Object.entries(groups).map(([k,es])=>`
     <button class="sect month-tog" data-month="${k}" aria-expanded="${expMonthOpen(k)}"><h2><span class="chev">${expMonthOpen(k)?"▾":"▸"}</span> ${new Date(k+"-01T12:00").toLocaleDateString("en-GB",{month:"long",year:"numeric"})}</h2><span class="sub num">${es.length} · ${money(es.reduce((a,e)=>a+e.amount,0))}</span></button>
-    ${expMonthOpen(k)?`    <div class="list">${es.map(e=>`<button class="row" data-act="expense" data-v="${e.id}"><span class="who">${esc(e.supplier||CAT[e.category])}</span><span class="amt">${money(e.amount)}</span><span class="meta">${esc(CAT[e.category]||"")}${e.clientId&&S.clients[e.clientId]?` · ${esc(S.clients[e.clientId].name)}`:""}</span><span class="meta r">${noRcpt(e)?"":`<span class="tag-ok">Receipt</span> · `}${ukDate(e.date)}</span></button>`).join("")}</div>`:""}`).join("")
+    ${expMonthOpen(k)?`    <div class="list">${es.map(e=>`<button class="row" data-act="expense" data-v="${e.id}"><span class="who">${esc(e.supplier||CAT[e.category])}</span><span class="amt">${money(e.amount)}</span><span class="meta">${isSA(e)&&e.paidBy?`${esc(payerLabel(e))} · ${e.use==="business"?"Business 50/50":e.use==="split"?"Jobs + business":"Job"} · `:""}${esc(CAT[e.category]||"")}${e.clientId&&S.clients[e.clientId]?` · ${esc(S.clients[e.clientId].name)}`:""}</span><span class="meta r">${noRcpt(e)?"":`<span class="tag-ok">Receipt</span> · `}${ukDate(e.date)}</span></button>`).join("")}</div>`:""}`).join("")
   :`<div class="list"><div class="empty">${ui.expQ||ui.expCat?"Nothing matches.":"No expenses yet. Log materials, wages, fuel and lead fees here so your quarterly profit is right."}</div></div>`}`;
   fab("+ Add expense","new-expense");
   $("#exp-q").oninput=e=>{ ui.expQ=e.target.value; const p=e.target.selectionStart; render(); const q=$("#exp-q"); q.focus(); q.setSelectionRange(p,p); };
@@ -2255,7 +2294,8 @@ function openPainterMat(wid){
   go("expense");
 }
 function openExpense(id,scan){
-  expDraft = id ? {id,...JSON.parse(JSON.stringify(S.expenses[id]))} : {id:uid("exp_"),isNew:true,date:todayISO(),supplier:"",category:"costOfGoods",amount:"",method:"Card",clientId:"",notes:"",receipts:[],currency:activeCur()};
+  expDraft = id ? {id,...JSON.parse(JSON.stringify(S.expenses[id]))} : {id:uid("exp_"),isNew:true,date:todayISO(),supplier:"",category:"costOfGoods",amount:"",method:"Card",clientId:"",notes:"",receipts:[],currency:activeCur(),
+    ...(activeCur()==="ZAR"?{paidBy:restricted()?"Daryl":"Brad",use:"",allocations:[],payerName:"",repaid:false}:{})};
   if(!Array.isArray(expDraft.receipts)) expDraft.receipts=[];
   expDraft._removed=[];
   go("expense");
@@ -2267,6 +2307,34 @@ function receiptCards(e){
   return e.receipts.map((r,i)=>`<div class="rcpt">
     <a class="thumb" data-rpath="${esc(rcptPath(r))}" href="#" target="_blank" rel="noopener" title="Open receipt">${isPdf(r)?"PDF":`<img data-rpath="${esc(rcptPath(r))}" alt="Receipt">`}</a>
     <div class="cap"><span>${esc(r.name||"Receipt")}</span><button class="icon-btn" data-rmr="${i}" aria-label="Remove receipt" title="Remove receipt">✕</button></div></div>`).join("");
+}
+function ukPaidFor(e,clientOpts){ return `    <div class="grid2">
+      <label class="field"><span class="label">Paid by</span><select id="e-m">${METHODS.map(m=>`<option ${!e.owedTo&&e.method===m?"selected":""}>${m}</option>`).join("")}${e.workerId?"":`<optgroup label="A painter, with their own money">${activeWorkers().map(([k,w])=>`<option value="painter:${k}" ${e.owedTo===k?"selected":""}>${esc(w.name)} (pay back)</option>`).join("")}</optgroup>`}</select></label>
+      <label class="field"><span class="label">For a client's job (optional)</span><select id="e-cli" data-e="clientId"><option value="">Not job-specific</option>${clientOpts}</select></label>
+    </div>
+    ${e.clientId?`<label class="field"><span class="label">Invoice number (optional)</span><select id="e-doc" data-e="documentId"><option value="">None</option>${docs("invoice").filter(i=>i.clientId===e.clientId).sort((a,b)=>b.date.localeCompare(a.date)).map(i=>`<option value="${i.id}" ${e.documentId===i.id?"selected":""}>${esc(i.number)} · ${ukDate(i.date)}</option>`).join("")}</select></label>`:""}
+    ${e.workerId?`<p class="sub" style="margin:0">${e.category===REIMB?"Paying":"Payment to"} ${esc(S.workers[e.workerId]?.name||"a painter")}${e.category===REIMB?" back for materials":""}, recorded from Team.</p>`:""}
+    ${e.owedTo?`<div class="info">${esc(S.workers[e.owedTo]?.name||"The painter")} paid for this with their own money. It counts as materials for the job, and it's added to what you owe ${esc((S.workers[e.owedTo]?.name||"them").split(" ")[0])} in Team until you pay it back.</div>`:""}
+`; }
+function saPaidFor(e,clientOpts){
+  const sp=expSplit(e), half=r2(sp.business/2), seg=(id,opts,cur)=>`<div class="seg2 seg-${opts.length}" id="${id}">${opts.map(([v,l])=>`<button type="button" data-v="${esc(v)}" aria-pressed="${cur===v}">${l}</button>`).join("")}</div>`;
+  const cliSel=(val,attr)=>`<select ${attr}><option value="">Choose a client</option>${clientOpts.replace(/ selected/g,"").replace(`value="${val}"`,`value="${val}" selected`)}</select>`;
+  return `
+    <div class="field"><span class="label">Paid by</span>${seg("e-pby",[["Brad","Brad"],["Daryl","Daryl"],[THIRD,"Someone else"]],e.paidBy)}</div>
+    ${e.paidBy===THIRD?`<label class="field"><span class="label">Who paid?</span><input data-e="payerName" value="${esc(e.payerName||"")}" placeholder="e.g. a contractor or one of the team"></label>
+      <label class="check"><input type="checkbox" id="e-repaid" ${e.repaid?"checked":""}> We've paid them back</label>`:""}
+    <label class="field"><span class="label">How it was paid</span><select data-e="method">${SA_METHODS.map(m=>`<option ${e.method===m?"selected":""}>${m}</option>`).join("")}</select></label>
+    <div class="field"><span class="label">What is it for?</span>${seg("e-use",[["job","One client's job"],["business","Running the business"],["split","Part jobs, part business"]],e.use)}</div>
+    ${e.use==="job"?`<label class="field"><span class="label">Client</span><select id="e-cli" data-e="clientId"><option value="">Choose a client</option>${clientOpts}</select></label>
+      ${e.clientId?`<label class="field"><span class="label">Invoice number (optional)</span><select id="e-doc" data-e="documentId"><option value="">None</option>${docs("invoice").filter(i=>i.clientId===e.clientId).sort((a,b)=>b.date.localeCompare(a.date)).map(i=>`<option value="${i.id}" ${e.documentId===i.id?"selected":""}>${esc(i.number)}</option>`).join("")}</select></label>`:""}
+      <p class="sub" style="margin:0">The whole cost goes against this job.</p>`:""}
+    ${e.use==="business"?`<div class="info">A shared cost of running the business, such as tools, equipment or reusable sheeting. It's split equally: <b>Brad ${money(half)}</b> · <b>Daryl ${money(half)}</b>.</div>`:""}
+    ${e.use==="split"?`<div class="alloc">
+      <p class="sub" style="margin:0">Charge a fair part to each job, for example a share of plastic sheeting you'll reuse. The rest is a shared business cost.</p>
+      ${(e.allocations||[]).map((a,k)=>`<div class="alloc-row">${cliSel(a.clientId||"",`data-al="${k}" data-f="clientId"`)}<input data-al="${k}" data-f="amount" inputmode="decimal" placeholder="0.00" value="${esc(a.amount||"")}"><button type="button" class="icon-btn" data-alrm="${k}" aria-label="Remove this job">✕</button></div>`).join("")}
+      <button type="button" class="btn small" id="e-aladd">+ Add a job</button>
+      <div class="info" style="margin:0">Charged to jobs <b>${money(r2((+e.amount||0)-sp.business))}</b> · Shared business cost <b>${money(sp.business)}</b>: Brad ${money(half)} · Daryl ${money(half)}</div>
+    </div>`:""}`;
 }
 function renderExpense(app){
   const e=expDraft;
@@ -2292,21 +2360,24 @@ function renderExpense(app){
     </div>
     <label class="field"><span class="label">Supplier or description</span><input id="e-sup" data-e="supplier" list="suppliers" value="${esc(e.supplier)}" placeholder="e.g. Johnstones, Brewers, fuel, MyBuilder leads"></label>
     <datalist id="suppliers">${[...new Set(allExpenses().map(x=>x.supplier).filter(Boolean))].slice(0,40).map(s=>`<option value="${esc(s)}">`).join("")}</datalist>
-    <label class="field"><span class="label">HMRC category</span><select id="e-cat" data-e="category">${CATS.map(([k,l])=>`<option value="${k}" ${e.category===k?"selected":""}>${l}</option>`).join("")}</select></label>
-    <div class="grid2">
-      <label class="field"><span class="label">Paid by</span><select id="e-m">${METHODS.map(m=>`<option ${!e.owedTo&&e.method===m?"selected":""}>${m}</option>`).join("")}${e.workerId?"":`<optgroup label="A painter, with their own money">${activeWorkers().map(([k,w])=>`<option value="painter:${k}" ${e.owedTo===k?"selected":""}>${esc(w.name)} (pay back)</option>`).join("")}</optgroup>`}</select></label>
-      <label class="field"><span class="label">For a client's job (optional)</span><select id="e-cli" data-e="clientId"><option value="">Not job-specific</option>${clientOpts}</select></label>
-    </div>
-    ${e.clientId?`<label class="field"><span class="label">Invoice number (optional)</span><select id="e-doc" data-e="documentId"><option value="">None</option>${docs("invoice").filter(i=>i.clientId===e.clientId).sort((a,b)=>b.date.localeCompare(a.date)).map(i=>`<option value="${i.id}" ${e.documentId===i.id?"selected":""}>${esc(i.number)} · ${ukDate(i.date)}</option>`).join("")}</select></label>`:""}
-    ${e.workerId?`<p class="sub" style="margin:0">${e.category===REIMB?"Paying":"Payment to"} ${esc(S.workers[e.workerId]?.name||"a painter")}${e.category===REIMB?" back for materials":""}, recorded from Team.</p>`:""}
-    ${e.owedTo?`<div class="info">${esc(S.workers[e.owedTo]?.name||"The painter")} paid for this with their own money. It counts as materials for the job, and it's added to what you owe ${esc((S.workers[e.owedTo]?.name||"them").split(" ")[0])} in Team until you pay it back.</div>`:""}
+    <label class="field"><span class="label">${isSA(e)?"Category":"HMRC category"}</span><select id="e-cat" data-e="category">${CATS.map(([k,l])=>`<option value="${k}" ${e.category===k?"selected":""}>${l}</option>`).join("")}</select></label>
+    ${isSA(e)?saPaidFor(e,clientOpts):ukPaidFor(e,clientOpts)}
     <label class="field"><span class="label">Notes</span><textarea id="e-notes" data-e="notes" rows="3" placeholder="What was bought, which job">${esc(e.notes)}</textarea></label>
   </div>
-  <p class="sub">Keep receipts for at least 5 years after the 31 January filing deadline. HMRC can ask to see them.</p>
+  ${isSA(e)?"":`<p class="sub">Keep receipts for at least 5 years after the 31 January filing deadline. HMRC can ask to see them.</p>`}
   ${e.isNew?"":`<div class="btns" style="justify-content:flex-end"><button class="btn danger" id="del">Delete</button></div>`}`;
   app.oninput=app.onchange=ev=>{ const k=ev.target.dataset.e; if(k){ e[k]=ev.target.value; (e._touched=e._touched||{})[k]=true; } };
-  $("#e-m").onchange=ev=>{ const v=ev.target.value; if(v.startsWith("painter:")){ e.owedTo=v.slice(8); e.method=PAINTER_PAID; } else { e.owedTo=""; e.method=v; } rerenderKeep(); };
-  $("#e-cli").addEventListener("change",ev=>{ e.clientId=ev.target.value; if(e.documentId&&S.invoices[e.documentId]?.clientId!==e.clientId) e.documentId=""; rerenderKeep(); });
+  if(isSA(e)){
+    app.querySelectorAll("#e-pby button").forEach(b=>b.onclick=()=>{ e.paidBy=b.dataset.v; rerenderKeep(); });
+    app.querySelectorAll("#e-use button").forEach(b=>b.onclick=()=>{ e.use=b.dataset.v; if(e.use==="split"&&!(e.allocations||[]).length) e.allocations=[{clientId:"",amount:""}]; if(e.use!=="job"){ e.clientId=""; e.documentId=""; } rerenderKeep(); });
+    const rp=$("#e-repaid"); if(rp) rp.onchange=()=>{ e.repaid=rp.checked; };
+    app.querySelectorAll("[data-al]").forEach(el=>{ el.onchange=()=>{ e.allocations[+el.dataset.al][el.dataset.f]=el.value; rerenderKeep(); }; });
+    app.querySelectorAll("[data-alrm]").forEach(b=>b.onclick=()=>{ e.allocations.splice(+b.dataset.alrm,1); rerenderKeep(); });
+    const aa=$("#e-aladd"); if(aa) aa.onclick=()=>{ (e.allocations=e.allocations||[]).push({clientId:"",amount:""}); rerenderKeep(); };
+    $("#e-amt").addEventListener("change",()=>rerenderKeep());
+  }
+  const em=$("#e-m"); if(em) em.onchange=ev=>{ const v=ev.target.value; if(v.startsWith("painter:")){ e.owedTo=v.slice(8); e.method=PAINTER_PAID; } else { e.owedTo=""; e.method=v; } rerenderKeep(); };
+  $("#e-cli")?.addEventListener("change",ev=>{ e.clientId=ev.target.value; if(e.documentId&&S.invoices[e.documentId]?.clientId!==e.clientId) e.documentId=""; rerenderKeep(); });
   $("#e-sup").onchange=ev=>{ // remember the category last used for this supplier
     const prev=allExpenses().filter(x=>x.supplier===ev.target.value).sort((a,b)=>b.date.localeCompare(a.date))[0];
     if(prev&&e.isNew){ e.category=prev.category; $("#e-cat").value=prev.category; } };
@@ -2319,6 +2390,17 @@ function renderExpense(app){
     dz.ondrop=ev=>{ ev.preventDefault(); dz.classList.remove("over"); const f=ev.dataTransfer.files[0]; if(f) addReceipt(f); };
   }
   $("#save").onclick=async()=>{ if(!(+e.amount>0)){ toast("Enter the amount"); return; } if(!e.date){ toast("Enter the date"); return; }
+    if(isSA(e)){
+      if(!e.paidBy){ toast("Choose who paid"); return; }
+      if(e.paidBy===THIRD&&!(e.payerName||"").trim()){ toast("Add who paid"); return; }
+      if(!e.use){ toast("Choose what it's for"); return; }
+      if(e.use==="job"&&!e.clientId){ toast("Choose the client"); return; }
+      if(e.use==="split"){ e.allocations=(e.allocations||[]).filter(a=>a.clientId&&+a.amount>0).map(a=>({clientId:a.clientId,amount:r2(a.amount)}));
+        if(!e.allocations.length){ toast("Add at least one job and its share"); return; }
+        if(e.allocations.reduce((t,a)=>t+a.amount,0)>+e.amount+0.001){ toast("The jobs add up to more than the total"); return; } }
+      if(e.use!=="split") e.allocations=[];
+      if(e.paidBy!==THIRD){ e.payerName=""; e.repaid=false; }
+    }
     const {id,isNew,_removed,_touched,...data}=e; data.amount=r2(data.amount);
     try{ await put("expenses",id,data);
       for(const rid of _removed) await removeReceipt(rid);
