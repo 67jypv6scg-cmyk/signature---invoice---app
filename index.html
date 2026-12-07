@@ -1037,7 +1037,7 @@ async function loadAll(){
   const [docs,pays,clients,exps,items,settings,hist,workers,days]=await Promise.all(["documents","payments","clients","expenses","saved_items","settings","income_history","workers","work_days"].map(fetchAll));
   S.workers=Object.fromEntries(workers.map(r=>[r.id,{name:r.name,dayRate:+r.day_rate,trackingFrom:r.tracking_from,active:r.active,notes:r.notes||"",currency:r.currency||"GBP"}]));
   try{ const tr=await fetchAll("trips");
-    S.trips=Object.fromEntries(tr.map(r=>[r.id,{date:r.date,driver:r.driver||"Daryl",km:+r.km,odoStart:r.odo_start==null?null:+r.odo_start,odoEnd:r.odo_end==null?null:+r.odo_end,route:r.route||"",purpose:r.purpose||"",clientId:r.client_id||"",rate:+r.rate,paidOn:r.paid_on||"",paidHow:r.paid_how||"",currency:r.currency||"ZAR"}])); }catch(e){}
+    S.trips=Object.fromEntries(tr.map(r=>[r.id,{date:r.date,driver:r.driver||"Daryl",km:+r.km,odoStart:r.odo_start==null?null:+r.odo_start,odoEnd:r.odo_end==null?null:+r.odo_end,route:r.route||"",purpose:r.purpose||"",clientId:r.client_id||"",docId:r.doc_id||"",rate:+r.rate,paidOn:r.paid_on||"",paidHow:r.paid_how||"",currency:r.currency||"ZAR"}])); }catch(e){}
   try{ const [sups,stl]=await Promise.all(["suppliers","partner_settlements"].map(fetchAll));
     S.suppliers=Object.fromEntries(sups.map(r=>[r.id,{name:r.name,currency:r.currency||"ZAR"}]));
     S.settles=Object.fromEntries(stl.map(r=>[r.id,{date:r.date,amount:+r.amount,from:r.from_partner,to:r.to_partner,notes:r.notes||"",currency:r.currency||"ZAR"}])); }catch(e){}
@@ -1074,7 +1074,7 @@ async function put(col,id,data){
   } else if(col==="suppliers"){
     S.suppliers[id]=clean; chk(await sb.from("suppliers").upsert({id,name:clean.name,currency:clean.currency||"ZAR"}));
   } else if(col==="trips"){
-    S.trips[id]=clean; chk(await sb.from("trips").upsert({id,date:clean.date,driver:clean.driver||"Daryl",km:r1(+clean.km||0),odo_start:clean.odoStart??null,odo_end:clean.odoEnd??null,route:clean.route||"",purpose:clean.purpose||"",client_id:nn(clean.clientId),rate:+clean.rate||4.95,paid_on:clean.paidOn||null,paid_how:clean.paidHow||null,currency:clean.currency||"ZAR"}));
+    S.trips[id]=clean; chk(await sb.from("trips").upsert({id,date:clean.date,driver:clean.driver||"Daryl",km:r1(+clean.km||0),odo_start:clean.odoStart??null,odo_end:clean.odoEnd??null,route:clean.route||"",purpose:clean.purpose||"",client_id:nn(clean.clientId),doc_id:nn(clean.docId),rate:+clean.rate||4.95,paid_on:clean.paidOn||null,paid_how:clean.paidHow||null,currency:clean.currency||"ZAR"}));
   } else if(col==="settles"){
     S.settles[id]=clean; chk(await sb.from("partner_settlements").upsert({id,date:clean.date,amount:r2(clean.amount),from_partner:clean.from,to_partner:clean.to,notes:clean.notes||"",currency:clean.currency||"ZAR"}));
   } else if(col==="items"){
@@ -1189,8 +1189,8 @@ addEventListener("online",async()=>{ netOffline=false; netBadge(); await flushOu
 addEventListener("offline",()=>{ netOffline=true; netBadge(); });
 
 /* ---- updates: tell whoever is using the app when a newer version has been put live ---- */
-const APP_VERSION="2026-12-08.2";
-const APP_NOTE="Car use: log business trips and pay Daryl back per km";
+const APP_VERSION="2026-12-08.3";
+const APP_NOTE="Car use and travel: log trips against each job, quote travel, add it to invoices";
 let updShown=false;
 async function checkForUpdate(){
   if(updShown||!navigator.onLine) return;
@@ -1654,6 +1654,7 @@ function renderDoc(app){
       <p class="sub" style="margin:0">Use this for retention, or an amount you're not chasing. It stops counting as owed to you but stays on record.</p></div>`; })():""}
   </div>`}
   <div class="card cp-card" id="crewPanel">${crewPanelHTML(d)}</div>
+  ${travelCardHTML(d)}
   <div class="card"><h2>Notes &amp; terms</h2><textarea id="f-notes" data-k="notes" rows="9">${esc(d.notes)}</textarea></div>
   <div class="btns" style="justify-content:space-between">
     <div class="btns">
@@ -1699,6 +1700,11 @@ function renderDoc(app){
     d.status="accepted"; d.convertedTo=inv.id; await saveDoc(false,true);
     draft=inv; go("doc",{},false); toast("Invoice drafted from the quote. Save to keep it.");
   };
+  const tvl=$("#tv-log"); if(tvl) tvl.onclick=()=>{ const go2=()=>{ ui.tripDoc=d.id; ui.tripScrolled=false; ui.tripEdit=null; ui.tripDraft=null; go("trips"); }; if(guardLeave(go2)) return; go2(); };
+  const tvp=$("#tv-put"); if(tvp) tvp.onclick=()=>{ const j=jobTravel(d.id), R=qbRates();
+    const it={gen:false,travel:true,desc:`Travel\n${fm(j.km)} km over ${j.ts.length} trip${j.ts.length===1?"":"s"} at ${money(+R.kmClient||kmRate())} a km`,rate:String(j.charge),qty:1};
+    const i=d.items.findIndex(x=>x.travel); if(i>=0) d.items[i]=it; else d.items.push(it);
+    rerenderKeep(); toast("Travel line added. Check it, then save."); };
   const dup=$("#dup"); if(dup) dup.onclick=()=>{ const c=JSON.parse(JSON.stringify(d)); draft={...c,id:uid(isQ?"quo_":"inv_"),isNew:true,imported:false,number:nextNumber(d.type),currency:activeCur(),date:todayISO(),due:"",status:"draft",payments:[],convertedTo:"",fromQuote:"",depositAmount:""}; rerenderKeep(); scrollTo(0,0); toast("Copy made. Check it, then save."); };
   const delb=$("#del"); if(delb) armDelete(delb,"Delete",async()=>{ await del("invoices",d.id); toast(`${d.number} deleted`); back(); });
 }
@@ -3429,14 +3435,14 @@ function renderItemEdit(app){
 /* ================= QUOTE BUILDER (South Africa) =================
    Measure each room on site (or a wall, a ceiling, a boundary wall), tick what's being painted,
    take photos and notes, and the app works out the m², the price and the paint, then writes the quote lines. */
-const QB_RATES={km:4.95,wall:30,ceiling:30,ext:35,boundary:30,skirting:15,cornice:15,frame:120,door:150,window:120,wash:8,dayRate:1100,
+const QB_RATES={km:4.95,kmClient:4.95,wall:30,ceiling:30,ext:35,boundary:30,skirting:15,cornice:15,frame:120,door:150,window:120,wash:8,dayRate:1100,
   paintWall:60,paintCeiling:45,paintExt:75,paintEnamel:180,spread:9,markup:10,sundries:150,pWall:35,pCeiling:40,pExt:40,pSkirting:60,pItems:8};
 const QB_RATE_FIELDS=[
   ["Labour (per m², two coats)",[["wall","Inside walls R/m²"],["ceiling","Ceilings R/m²"],["ext","Outside walls R/m²"],["boundary","Boundary walls R/m² per side"],["wash","Wash & fungicide R/m²"]]],
   ["Woodwork",[["skirting","Skirting R/metre"],["cornice","Cornice R/metre"],["frame","Door frame R each"],["door","Door R per side"],["window","Window frame R each"]]],
   ["Day work",[["dayRate","Day rate R per painter"]]],
   ["Paint (what you pay per litre)",[["paintWall","Wall paint R/L"],["paintCeiling","Ceiling paint R/L"],["paintExt","Outside paint R/L"],["paintEnamel","Enamel R/L"],["spread","Coverage m² per litre per coat"],["markup","Paint mark-up %"],["sundries","Sundries per room R (tape, filler, sandpaper)"]]],
-  ["Car use",[["km","Paid back per business km (SARS rate)"]]],
+  ["Car use and travel",[["km","Paid back per business km (SARS rate)"],["kmClient","Travel charged to clients per km"]]],
   ["How much a painter does in a day (for the day-rate check)",[["pWall","Walls m²"],["pCeiling","Ceilings m²"],["pExt","Outside m²"],["pSkirting","Skirting metres"],["pItems","Doors, frames or windows"]]]
 ];
 const qbRates=()=>({...QB_RATES,...(S.settings.qbRates||{})});
@@ -3519,7 +3525,10 @@ function qbSum(sv,R=qbRates()){
   const materials=sv.paint==="client"?0:r2(paintCost*(1+R.markup/100)+nRooms*R.sundries);
   const byMethod={m2:labour,day:r2(days*R.dayRate),fixed:r2(qn(sv.fixed))};
   const method=sv.method||"m2";
-  return {rooms,labour,daysEst,days,litres,paintCost,materials,byMethod,method,total:r2(byMethod[method]+materials),perDay:daysEst>0?r2(labour/daysEst):0};
+  // travel: return trips to site, one per day on site plus any extra runs (materials, quote visit)
+  const tv=sv.travel||{}, siteDays=tv.days!==undefined&&tv.days!==""?qn(tv.days):Math.max(1,Math.ceil(daysEst||0)), extra=tv.extra!==undefined&&tv.extra!==""?qn(tv.extra):1;
+  const travelKm=r1(qn(tv.oneWay)*2*(siteDays+extra)), travelAmt=tv.charge===false?0:r2(travelKm*R.kmClient);
+  return {rooms,labour,daysEst,days,litres,paintCost,materials,byMethod,method,siteDays,extra,travelKm,travelAmt,total:r2(byMethod[method]+materials+travelAmt),perDay:daysEst>0?r2(labour/daysEst):0};
 }
 const qbLitreText=l=>[["wall","wall paint"],["ceiling","ceiling paint"],["ext","outside paint"],["enamel","enamel"]].filter(([k])=>l[k]>0).map(([k,n])=>`${l[k]} L ${n}`).join(", ");
 function qbRoomTitle(r,i){ return (r.name||"").trim()||((QB_TPL.find(t=>t[0]===r.tpl)||[])[1]+" "+(i+1)); }
@@ -3555,6 +3564,7 @@ function qbToQuote(d){
     if(s.method==="day") gen.push({gen:true,desc:`Labour: ${fm(s.days)} painter-day${s.days===1?"":"s"}\n${what}`,rate:String(R.dayRate),qty:s.days});
     else gen.push({gen:true,desc:`Labour as described\n${what}`,rate:String(qn(sv.fixed)),qty:1});
   }
+  if(s.travelAmt>0) gen.push({gen:true,travel:true,desc:`Travel\n${fm(s.siteDays)} day${s.siteDays===1?"":"s"} on site${s.extra?` + ${fm(s.extra)} extra trip${s.extra===1?"":"s"}`:""}, ${fm(qn(sv.travel.oneWay))} km each way (${fm(s.travelKm)} km)`,rate:String(s.travelAmt),qty:1});
   if(sv.paint!=="client"&&s.materials>0) gen.push({gen:true,desc:`Paint and materials\n${qbLitreText(s.litres)}, plus sundries`,rate:String(s.materials),qty:1});
   d.items=[...gen,...keep]; if(!d.items.length) d.items=[{desc:"",rate:"",qty:1}];
   let n=d.notes||"";
@@ -3717,6 +3727,10 @@ function qbSummaryHTML(d){
     ${s.method==="day"?qbIn("_s","days",sv.days,`Painter-days (estimate ${fm(s.daysEst)})`,String(s.days)):""}
     ${s.method==="fixed"?qbIn("_s","fixed",sv.fixed,"Fixed labour price (R)"):""}
     ${s.daysEst>0?`<p class="sub" style="margin:0">About ${fm(s.daysEst)} painter-days of work. ${s.method==="m2"?`By m² that pays about ${money0(s.perDay)} per painter-day.`:""}</p>`:""}
+    <h3 class="qb-h3">Travel</h3>
+    <div class="grid3">${qbIn("_t","oneWay",(sv.travel||{}).oneWay,"km each way","e.g. 12")}${qbIn("_t","days",(sv.travel||{}).days,"Days on site",String(s.siteDays),"numeric")}${qbIn("_t","extra",(sv.travel||{}).extra,"Extra trips","1","numeric")}</div>
+    ${qbChips("_t","charge",(sv.travel||{}).charge===false?"no":"yes",[["yes",`Charge it (${money(R.kmClient)} a km)`],["no","Don't charge it"]])}
+    <p class="sub" style="margin:0" id="qb-tv">${s.travelKm?`${fm(s.siteDays+s.extra)} return trips × ${fm(qn((sv.travel||{}).oneWay)*2)} km = <b>${fm(s.travelKm)} km</b>${s.travelAmt?` · ${money(s.travelAmt)} on the quote`:" · not charged"}. Log the real trips against this job in Car use.`:"Type how far the site is (one way) to work out the travel."}</p>
     <h3 class="qb-h3">Paint</h3>
     ${qbChips("_s","paint",sv.paint||"charge",[["charge",`We supply it (cost +${R.markup}%)`],["client","Client supplies it"]])}
     <p class="sub" style="margin:0">${qbLitreText(s.litres)?`Needed: ${qbLitreText(s.litres)}.`:"Add measurements to work out the paint."}${sv.paint!=="client"&&s.materials?` Paint ${money(s.paintCost)} + ${R.markup}% + sundries = <b>${money(s.materials)}</b>`:""}</p>
@@ -3755,9 +3769,10 @@ function renderMeasure(app){
   const room=id=>sv.rooms.find(r=>r.id===id);
   const setPath=(o,k,v)=>{ const ks=k.split("."); let t=o; ks.slice(0,-1).forEach(x=>t=t[x]=t[x]||{}); t[ks[ks.length-1]]=v; };
   const refresh=id=>{ const r=room(id); if(r){ const a=$("#qba-"+id); if(a) a.textContent=money0(qbCalc(r).labour); const h=$("#qbh-"+id); if(h) h.textContent=qbGeoLine(r); const g=$("#qbg-"+id); if(g) g.textContent=qbGeoLine(r); const f=$("#qbf-"+id); if(f) f.innerHTML=qbFigsHTML(r); }
-    const sm=$("#qb-sum"); if(sm){ const act=document.activeElement, key=act?.dataset?.qr; if(!(key&&key.startsWith("_s|"))) sm.innerHTML=qbSummaryHTML(d); }
+    const sm=$("#qb-sum"); if(sm){ const act=document.activeElement, key=act?.dataset?.qr; if(!(key&&(key.startsWith("_s|")||key.startsWith("_t|")))) sm.innerHTML=qbSummaryHTML(d); }
     const ab=$("#ab-amt"); if(ab) ab.textContent=money(qbSum(sv).total); const dh=$("#dh-amt"); if(dh) dh.textContent=money(totals(d).total); };
   app.oninput=e=>{ const el=e.target;
+    if(el.dataset.qr&&el.dataset.qr.startsWith("_t|")){ const k=el.dataset.qr.split("|")[1]; sv.travel=sv.travel||{}; sv.travel[k]=el.value; const s=qbSum(sv); const tv=$("#qb-tv"); if(tv) tv.innerHTML=s.travelKm?`${fm(s.siteDays+s.extra)} return trips × ${fm(qn(sv.travel.oneWay)*2)} km = <b>${fm(s.travelKm)} km</b>${s.travelAmt?` · ${money(s.travelAmt)} on the quote`:" · not charged"}.`:"Type how far the site is (one way) to work out the travel."; const ab=$("#ab-amt"); if(ab) ab.textContent=money(s.total); const tb=$("#qb-sum .qb-total b"); if(tb) tb.textContent=money(s.total); return; }
     if(el.dataset.qr){ const [id,k]=el.dataset.qr.split("|"); if(id==="_s"){ sv[k]=el.value; const sm=$("#qb-sum"); const ab=$("#ab-amt"); if(ab) ab.textContent=money(qbSum(sv).total);
         if(k!=="site"&&sm){ const s=qbSum(sv); sm.querySelectorAll("[data-qmethod]").forEach(b=>{ const m=b.dataset.qmethod; b.querySelector("b").textContent=m==="fixed"&&!qn(sv.fixed)?"Type it":money0(s.byMethod[m]); }); const tb=sm.querySelector(".qb-total b"); if(tb) tb.textContent=money(s.total); } return; }
       const r=room(id); if(r){ r[k]=el.value; if(k!=="notes"&&k!=="name") refresh(id); } }
@@ -3776,7 +3791,7 @@ function renderMeasure(app){
     if(ds.qadd){ const r=qbNewRoom(ds.qadd); if(ds.qadd==="room"&&sv.rooms.some(x=>x.tpl==="room")) r.H=[...sv.rooms].reverse().find(x=>x.tpl==="room").H; sv.rooms.push(r); ui.qbOpen=r.id; render(); const el=document.querySelector(`[data-qopen="${r.id}"]`); if(el) el.scrollIntoView({block:"start"}); return; }
     if(ds.qopen){ ui.qbOpen=ui.qbOpen===ds.qopen?"":ds.qopen; render(); const el=document.querySelector(`[data-qopen="${ds.qopen}"]`); if(el) el.scrollIntoView({block:"start"}); return; }
     if(ds.qstep){ const [id,k,n]=ds.qstep.split("|"); const r=room(id); if(r){ r[k]=Math.max(k==="sides"?1:0,qn(r[k])+(+n)); rerenderKeep(); } return; }
-    if(ds.qpick){ const [id,k,v]=ds.qpick.split("|"); if(id==="_s") sv[k]=v; else { const r=room(id); if(!r) return; r[k]=v; if(k==="mode"&&v==="walls"&&!(r.walls||[]).length){ const L=r.L||"",W=r.W||""; r.walls=[{type:"straight",len:L},{type:"straight",len:W},{type:"straight",len:L},{type:"straight",len:W}]; } } rerenderKeep(); return; }
+    if(ds.qpick){ const [id,k,v]=ds.qpick.split("|"); if(id==="_t"){ sv.travel=sv.travel||{}; sv.travel.charge=v!=="no"; rerenderKeep(); return; } if(id==="_s") sv[k]=v; else { const r=room(id); if(!r) return; r[k]=v; if(k==="mode"&&v==="walls"&&!(r.walls||[]).length){ const L=r.L||"",W=r.W||""; r.walls=[{type:"straight",len:L},{type:"straight",len:W},{type:"straight",len:L},{type:"straight",len:W}]; } } rerenderKeep(); return; }
     if(ds.qmethod){ sv.method=ds.qmethod; rerenderKeep(); return; }
     if(ds.qwadd){ const r=room(ds.qwadd); r.walls=r.walls||[]; r.walls.push({type:"straight",len:""}); rerenderKeep(); return; }
     if(ds.qwrm){ const [id,k]=ds.qwrm.split("|"); room(id).walls.splice(+k,1); rerenderKeep(); return; }
@@ -3809,6 +3824,33 @@ function clientJobFiles(cid){
     </div>`; }).join("")}`;
 }
 
+
+// a quote becomes an invoice: trips logged against either belong to the same job
+const jobDocIds=id=>{ const d=S.invoices[id]; const ids=new Set([id]); if(d?.fromQuote) ids.add(d.fromQuote); if(d?.convertedTo) ids.add(d.convertedTo); return ids; };
+const tripDocOf=t=>{ let d=t.docId&&S.invoices[t.docId]; if(d&&d.type==="quote"&&d.convertedTo&&S.invoices[d.convertedTo]) return S.invoices[d.convertedTo]; return d||null; };
+const tripDocNumber=t=>{ const d=tripDocOf(t); return d?d.number:""; };
+const tripJobLabel=t=>{ const d=tripDocOf(t); if(d) return `${d.number} ${d.client?.name||S.clients[d.clientId]?.name||""}`.trim(); return t.clientId&&S.clients[t.clientId]?S.clients[t.clientId].name:""; };
+function tripDocChoices(keep){
+  const cut=addDays(todayISO(),-120);
+  return Object.entries(S.invoices).filter(([id,x])=>docCur(x)==="ZAR"&&(id===keep||((x.type==="invoice"||(x.type==="quote"&&!(x.convertedTo&&S.invoices[x.convertedTo])&&x.status!=="declined"))&&(x.date>=cut||(x.type==="invoice"&&statusOf(x)!=="paid")))))
+    .sort((a,b)=>b[1].date.localeCompare(a[1].date));
+}
+function jobTravel(id){
+  const ids=jobDocIds(id), ts=tripList().filter(t=>ids.has(t.docId));
+  const q=[...ids].map(i=>S.invoices[i]).find(x=>x&&x.type==="quote"&&x.survey);
+  const quotedKm=q?qbSum(q.survey).travelKm:0;
+  const km=r1(ts.reduce((s,t)=>s+(+t.km||0),0));
+  return {ts,km,cost:r2(ts.reduce((s,t)=>s+tripAmt(t),0)),quotedKm,charge:r2(km*(+qbRates().kmClient||kmRate()))};
+}
+function travelCardHTML(d){
+  if(docCur(d)!=="ZAR"||d.isNew) return "";
+  const j=jobTravel(d.id), line=(d.items||[]).find(it=>it.travel);
+  return `<div class="card" id="travel-card"><h2>Travel for this job</h2>
+    <div class="grid2"><div class="stat"><span class="label">Quoted</span><b>${fm(j.quotedKm)} km</b><span class="sub">${j.quotedKm?money(r2(j.quotedKm*(+qbRates().kmClient||kmRate()))):"Not worked out"}</span></div>
+      <div class="stat"><span class="label">Driven so far</span><b>${fm(j.km)} km</b><span class="sub">${j.ts.length} trip${j.ts.length===1?"":"s"} · ${money(j.cost)} to the car</span></div></div>
+    ${j.quotedKm&&j.km>j.quotedKm?`<p class="sub" style="margin:0;color:var(--warn)">${fm(r1(j.km-j.quotedKm))} km more than quoted.</p>`:""}
+    <div class="btns"><button type="button" class="btn small" id="tv-log">Log a trip for this job</button>${d.type==="invoice"&&j.km>0?`<button type="button" class="btn small" id="tv-put">${line?"Update":"Add"} travel on this invoice (${fm(j.km)} km)</button>`:""}</div></div>`;
+}
 /* ================= Car use: business trips in Daryl's car, paid back per km ================= */
 const kmRate=()=>+qbRates().km||4.95;
 const TRIP_PURPOSES=["To a job","Quote visit","Buying materials","Other business"];
@@ -3824,8 +3866,8 @@ function tripSummary(){
 function renderTrips(app){
   const R=kmRate(), sm=tripSummary(), ed=ui.tripEdit&&S.trips[ui.tripEdit]?{id:ui.tripEdit,...S.trips[ui.tripEdit]}:null;
   const last=sm.ts.find(t=>+t.odoEnd>0);
-  const f=ui.tripDraft=ui.tripDraft&&ui.tripDraft._for===(ed?ed.id:"new")?ui.tripDraft:(ed?{...ed,_for:ed.id,odo:!!(ed.odoStart||ed.odoEnd)}:{_for:"new",date:todayISO(),driver:"Daryl",km:"",odo:false,odoStart:last?String(last.odoEnd):"",odoEnd:"",route:"",purpose:"To a job",clientId:""});
-  const clientOpts=Object.entries(S.clients).filter(([,c])=>(c.currency||"GBP")==="ZAR").sort((a,b)=>a[1].name.localeCompare(b[1].name)).map(([id,c])=>`<option value="${id}" ${f.clientId===id?"selected":""}>${esc(c.name)}</option>`).join("");
+  const f=ui.tripDraft=ui.tripDraft&&ui.tripDraft._for===(ed?ed.id:"new")?ui.tripDraft:(ed?{...ed,_for:ed.id,odo:!!(ed.odoStart||ed.odoEnd)}:{_for:"new",date:todayISO(),driver:"Daryl",km:"",odo:false,odoStart:last?String(last.odoEnd):"",odoEnd:"",route:"",purpose:"To a job",clientId:"",docId:ui.tripDoc||""});
+  const docOpts=tripDocChoices(f.docId).map(([id,x])=>`<option value="${id}" ${f.docId===id?"selected":""}>${esc(x.number)} · ${esc(x.client?.name||S.clients[x.clientId]?.name||"")}${x.type==="quote"?" (quote)":""}</option>`).join("");
   const km=f.odo?Math.max(0,qn(f.odoEnd)-qn(f.odoStart)):qn(f.km);
   const weeks={}; sm.ts.forEach(t=>{ const w=weekStartISO(t.date); (weeks[w]=weeks[w]||[]).push(t); });
   const owedLine=Object.entries(sm.owed).map(([d,v])=>`${money(v)} to ${esc(d)}`).join(" · ");
@@ -3851,14 +3893,15 @@ function renderTrips(app){
       :`<label class="field"><span class="label">Business km (there and back)</span><input data-tf="km" inputmode="decimal" value="${esc(f.km||"")}" placeholder="e.g. 24"></label>`}
     <label class="field"><span class="label">From – to</span><input data-tf="route" value="${esc(f.route||"")}" placeholder="e.g. Home – Marais job, Blanco – home"></label>
     <div class="field"><span class="label">What for</span><div class="pills">${TRIP_PURPOSES.map(p=>`<button type="button" class="chip" data-tpur="${p}" aria-pressed="${f.purpose===p}">${p}</button>`).join("")}</div></div>
-    ${clientOpts?`<label class="field"><span class="label">Which job (optional)</span><select data-tf="clientId"><option value="">No particular job</option>${clientOpts}</select></label>`:""}
+    ${docOpts?`<label class="field"><span class="label">Which job (quote or invoice number)</span><select data-tf="docId"><option value="">No particular job</option>${docOpts}</select></label>`:""}
     <p class="qb-geo" id="tr-calc">${fm(km)} km × ${money(R)} = ${money(r2(km*R))}</p>
     <div class="btns" style="justify-content:space-between">${ed?`<button class="btn small danger" id="tr-del">Delete</button><span style="flex:1"></span><button class="btn" id="tr-cancel">Cancel</button>`:""}<button class="btn primary" id="tr-save">${ed?"Save changes":"Save trip"}</button></div>
   </div>
   ${Object.keys(weeks).length?Object.entries(weeks).sort((a,b)=>b[0].localeCompare(a[0])).map(([w,ts])=>`
     <div class="sect"><h2>Week of ${ukDate(w)}</h2><span class="sub num">${fm(ts.reduce((s,t)=>s+(+t.km||0),0))} km · ${money(ts.reduce((s,t)=>s+tripAmt(t),0))}</span></div>
-    <div class="list">${ts.map(t=>`<button class="row" data-trip="${t.id}"><span class="who">${esc(t.route||t.purpose||"Trip")}</span><span class="amt">${money(tripAmt(t))}</span><span class="meta">${ukDate(t.date)} · ${fm(+t.km)} km · ${esc(t.purpose||"")}${t.clientId&&S.clients[t.clientId]?` · ${esc(S.clients[t.clientId].name)}`:""}${t.driver&&t.driver!=="Daryl"?` · ${esc(t.driver)}'s car`:""}</span><span class="meta r">${t.paidOn?`Settled ${ukDate(t.paidOn)}`:"Not settled yet"}</span></button>`).join("")}</div>`).join("")
+    <div class="list">${ts.map(t=>`<button class="row" data-trip="${t.id}"><span class="who">${esc(t.route||t.purpose||"Trip")}</span><span class="amt">${money(tripAmt(t))}</span><span class="meta">${ukDate(t.date)} · ${fm(+t.km)} km · ${esc(t.purpose||"")}${tripJobLabel(t)?` · ${esc(tripJobLabel(t))}`:""}${t.driver&&t.driver!=="Daryl"?` · ${esc(t.driver)}'s car`:""}</span><span class="meta r">${t.paidOn?`Settled ${ukDate(t.paidOn)}`:"Not settled yet"}</span></button>`).join("")}</div>`).join("")
   :`<div class="empty">No trips yet. Log each business trip as it happens, or at the end of the day.</div>`}`;
+  if(ui.tripDoc&&!ed&&!ui.tripScrolled){ ui.tripScrolled=true; setTimeout(()=>{ const el=$("#tr-form"); if(el) el.scrollIntoView({block:"start"}); },30); }
   const calc=()=>{ const k=f.odo?Math.max(0,qn(f.odoEnd)-qn(f.odoStart)):qn(f.km); $("#tr-calc").textContent=`${fm(k)} km × ${money(R)} = ${money(r2(k*R))}`; };
   app.oninput=app.onchange=e=>{ const k=e.target.dataset.tf; if(k){ f[k]=e.target.value; calc(); } };
   app.querySelectorAll("[data-tdrv]").forEach(b=>b.onclick=()=>{ f.driver=b.dataset.tdrv; rerenderKeep(); });
@@ -3872,8 +3915,8 @@ function renderTrips(app){
     if(f.odo&&!(qn(f.odoEnd)>qn(f.odoStart))){ toast("The end reading must be more than the start"); return; }
     if(!(k>0)){ toast("Enter the km"); return; }
     if(k>1500){ toast("That's over 1,500 km. Check the readings."); return; }
-    const data={date:f.date||todayISO(),driver:f.driver||"Daryl",km:k,odoStart:f.odo?qn(f.odoStart):null,odoEnd:f.odo?qn(f.odoEnd):null,route:(f.route||"").trim(),purpose:f.purpose||"",clientId:f.clientId||"",rate:ed?ed.rate:R,paidOn:ed?ed.paidOn||"":"",paidHow:ed?ed.paidHow||"":"",currency:"ZAR"};
-    try{ await put("trips",ed?ed.id:uid("trip_"),data); toast(ed?"Trip updated":`Trip saved: ${money(r2(k*data.rate))}`); ui.tripEdit=null; ui.tripDraft=null; render(); }catch(err){ toast("Couldn't save: "+(err?.message||"try again")); }
+    const data={date:f.date||todayISO(),driver:f.driver||"Daryl",km:k,odoStart:f.odo?qn(f.odoStart):null,odoEnd:f.odo?qn(f.odoEnd):null,route:(f.route||"").trim(),purpose:f.purpose||"",docId:f.docId||"",clientId:f.docId&&S.invoices[f.docId]?S.invoices[f.docId].clientId||"":(f.clientId||""),rate:ed?ed.rate:R,paidOn:ed?ed.paidOn||"":"",paidHow:ed?ed.paidHow||"":"",currency:"ZAR"};
+    try{ await put("trips",ed?ed.id:uid("trip_"),data); toast(ed?"Trip updated":`Trip saved: ${money(r2(k*data.rate))}`); ui.tripEdit=null; ui.tripDraft=null; if(!ed&&ui.tripDoc){ ui.tripDoc=""; back(); return; } render(); }catch(err){ toast("Couldn't save: "+(err?.message||"try again")); }
   };
   const pay=$("#tr-pay"); if(pay) pay.onclick=()=>{
     pay.remove();
@@ -3892,11 +3935,11 @@ function renderTrips(app){
   };
   $("#tr-x").onclick=()=>{
     const wb=XLSX.utils.book_new(), all=[...sm.ts].sort((a,b)=>a.date.localeCompare(b.date));
-    const rows=[["Date","Car","From – to","Purpose","Job","Odometer start","Odometer end","Business km","Rate per km","Claim","Paid back on","Paid from"],
-      ...all.map(t=>[new Date(t.date+"T12:00"),t.driver||"Daryl",t.route||"",t.purpose||"",S.clients[t.clientId]?.name||"",t.odoStart??"",t.odoEnd??"",+t.km,+t.rate||R,tripAmt(t),t.paidOn?new Date(t.paidOn+"T12:00"):"",t.paidHow==="half"?"Half each (balancing payment)":t.paidHow==="Brad"?"Brad":t.paidHow?"Business money":""]),
-      [],["Total","","","","","","",r1(all.reduce((s,t)=>s+(+t.km||0),0)),"",r2(all.reduce((s,t)=>s+tripAmt(t),0))]];
+    const rows=[["Date","Car","From – to","Purpose","Job","Quote / invoice","Odometer start","Odometer end","Business km","Rate per km","Claim","Paid back on","Paid from"],
+      ...all.map(t=>[new Date(t.date+"T12:00"),t.driver||"Daryl",t.route||"",t.purpose||"",S.clients[t.clientId]?.name||"",tripDocNumber(t),t.odoStart??"",t.odoEnd??"",+t.km,+t.rate||R,tripAmt(t),t.paidOn?new Date(t.paidOn+"T12:00"):"",t.paidHow==="half"?"Half each (balancing payment)":t.paidHow==="Brad"?"Brad":t.paidHow?"Business money":""]),
+      [],["Total","","","","","","","",r1(all.reduce((s,t)=>s+(+t.km||0),0)),"",r2(all.reduce((s,t)=>s+tripAmt(t),0))]];
     const ws=XLSX.utils.aoa_to_sheet(rows,{cellDates:true}); const rg=XLSX.utils.decode_range(ws["!ref"]);
-    for(let r=1;r<=rg.e.r;r++){ [8,9].forEach(c=>{ const a=XLSX.utils.encode_cell({r,c}); if(ws[a]&&typeof ws[a].v==="number") ws[a].z='"R"#,##0.00'; }); [0,10].forEach(c=>{ const a=XLSX.utils.encode_cell({r,c}); if(ws[a]&&ws[a].t==="d") ws[a].z="dd/mm/yyyy"; }); }
+    for(let r=1;r<=rg.e.r;r++){ [9,10].forEach(c=>{ const a=XLSX.utils.encode_cell({r,c}); if(ws[a]&&typeof ws[a].v==="number") ws[a].z='"R"#,##0.00'; }); [0,11].forEach(c=>{ const a=XLSX.utils.encode_cell({r,c}); if(ws[a]&&ws[a].t==="d") ws[a].z="dd/mm/yyyy"; }); }
     ws["!cols"]=rows[0].map((h,c)=>({wch:Math.min(36,Math.max(11,...rows.map(r=>String(r[c]??"").length+2)))}));
     XLSX.utils.book_append_sheet(wb,ws,"Logbook");
     saveFile(`Signature car logbook ${todayISO()}.xlsx`,new Blob([XLSX.write(wb,{bookType:"xlsx",type:"array",cellDates:true})],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
