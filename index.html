@@ -785,6 +785,7 @@ nav.tabs button[aria-current="page"]::after{right:calc(-1 * var(--sh));backgroun
 .qb-fh{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center}
 .qb-missing{opacity:.25}
 .docbar .btn+.btn{margin-left:6px}
+.trip-row{cursor:pointer;position:relative;padding-right:44px}.trip-row .trip-x{position:absolute;right:4px;top:50%;transform:translateY(-50%)}.trip-row .trip-x.arm{font-size:.75rem;color:#fff;background:var(--bad);z-index:1}
 #set-rates .grid2{align-items:end}
 @media (max-width:520px){ .qb-ms .sub{display:none} .qb-wall{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto}.qb-wn{display:none} }
 </style>
@@ -1189,7 +1190,7 @@ addEventListener("online",async()=>{ netOffline=false; netBadge(); await flushOu
 addEventListener("offline",()=>{ netOffline=true; netBadge(); });
 
 /* ---- updates: tell whoever is using the app when a newer version has been put live ---- */
-const APP_VERSION="2026-12-08.3";
+const APP_VERSION="2026-12-08.4";
 const APP_NOTE="Car use and travel: log trips against each job, quote travel, add it to invoices";
 let updShown=false;
 async function checkForUpdate(){
@@ -1701,8 +1702,20 @@ function renderDoc(app){
     draft=inv; go("doc",{},false); toast("Invoice drafted from the quote. Save to keep it.");
   };
   const tvl=$("#tv-log"); if(tvl) tvl.onclick=()=>{ const go2=()=>{ ui.tripDoc=d.id; ui.tripScrolled=false; ui.tripEdit=null; ui.tripDraft=null; go("trips"); }; if(guardLeave(go2)) return; go2(); };
+  const twl=()=>{ const ow=qn($("#tv-ow").value), n=qn($("#tv-n").value), cr=+qbRates().kmClient||kmRate(); $("#tv-calc").textContent=ow&&n?`${fm(n)} × ${fm(ow*2)} km = ${fm(ow*2*n)} km × ${money(cr)} = ${money(r2(ow*2*n*cr))}`:"Type the distance and number of trips"; };
+  if($("#tv-ow")){ $("#tv-ow").oninput=twl; $("#tv-n").oninput=twl; }
+  const tvq=$("#tv-addq"); if(tvq) tvq.onclick=()=>{ const ow=qn($("#tv-ow").value), n=qn($("#tv-n").value), cr=+qbRates().kmClient||kmRate();
+    if(!(ow>0&&n>0)){ toast("Type the km each way and the number of trips"); return; }
+    d.survey=d.survey||{site:"",rooms:[],paint:"charge",method:"m2",fixed:"",days:""}; d.survey.travel={...(d.survey.travel||{}),oneWay:String(ow),days:String(n),extra:"0",charge:true};
+    const km=r1(ow*2*n), it={gen:true,travel:true,desc:`Travel\n${fm(n)} return trip${n===1?"":"s"}, ${fm(ow)} km each way (${fm(km)} km)`,rate:String(r2(km*cr)),qty:1};
+    d.items=(d.items||[]).filter(x=>x.desc||+x.rate); const i=d.items.findIndex(x=>x.travel); if(i>=0) d.items[i]=it; else d.items.push(it);
+    rerenderKeep(); toast("Travel added to the quote. Save to keep it."); };
+  const tvc=$("#tv-costs"); if(tvc) tvc.onclick=()=>{ const cs=jobCostLines(d.id), tot=r2(cs.reduce((s,x)=>s+x.amount,0));
+    const it={jobcosts:true,desc:`Materials and costs\n${cs.map(x=>x.l.desc||x.e.supplier).filter(Boolean).join(", ")}`,rate:String(tot),qty:1};
+    const i=d.items.findIndex(x=>x.jobcosts); if(i>=0) d.items[i]=it; else d.items.push(it);
+    rerenderKeep(); toast("Costs added. Check the line, then save."); };
   const tvp=$("#tv-put"); if(tvp) tvp.onclick=()=>{ const j=jobTravel(d.id), R=qbRates();
-    const it={gen:false,travel:true,desc:`Travel\n${fm(j.km)} km over ${j.ts.length} trip${j.ts.length===1?"":"s"} at ${money(+R.kmClient||kmRate())} a km`,rate:String(j.charge),qty:1};
+    d.items=d.items.filter(x=>x.desc||+x.rate); const it={gen:false,travel:true,desc:`Travel\n${fm(j.km)} km over ${j.ts.length} trip${j.ts.length===1?"":"s"} at ${money(+R.kmClient||kmRate())} a km`,rate:String(j.charge),qty:1};
     const i=d.items.findIndex(x=>x.travel); if(i>=0) d.items[i]=it; else d.items.push(it);
     rerenderKeep(); toast("Travel line added. Check it, then save."); };
   const dup=$("#dup"); if(dup) dup.onclick=()=>{ const c=JSON.parse(JSON.stringify(d)); draft={...c,id:uid(isQ?"quo_":"inv_"),isNew:true,imported:false,number:nextNumber(d.type),currency:activeCur(),date:todayISO(),due:"",status:"draft",payments:[],convertedTo:"",fromQuote:"",depositAmount:""}; rerenderKeep(); scrollTo(0,0); toast("Copy made. Check it, then save."); };
@@ -2632,7 +2645,11 @@ function renderExpenseSA(app){
         <label class="field"><span class="label">Cost R</span><input data-ln="${k}" data-f="amount" inputmode="decimal" value="${esc(l.amount)}" placeholder="0.00"></label>
       </div>
       <div class="field"><span class="label">Who is it for?</span>${seg("",[["job","A client's job"],["business","The business"],["split","Share across jobs"]],l.use,`data-lnuse="${k}"`)}</div>
-      ${l.use==="job"?`<label class="field"><span class="label">Client</span>${cliSel(l.clientId,`data-ln="${k}" data-f="clientId" data-re="1"`)}</label><p class="sub" style="margin:0">Charged to this client in full.</p>`:""}
+      ${l.use==="job"?`<label class="field"><span class="label">Client</span>${cliSel(l.clientId,`data-ln="${k}" data-f="clientId" data-re="1"`)}</label>
+        ${l.clientId?(()=>{ const ds=Object.entries(S.invoices).filter(([,x])=>docCur(x)==="ZAR"&&x.clientId===l.clientId&&!(x.type==="quote"&&x.convertedTo&&S.invoices[x.convertedTo])).sort((a,b)=>b[1].date.localeCompare(a[1].date));
+          return ds.length?`<label class="field"><span class="label">Quote or invoice (so it can go on the bill)</span><select data-ln="${k}" data-f="docId"><option value="">Not linked yet</option>${ds.map(([id,x])=>`<option value="${id}" ${l.docId===id?"selected":""}>${esc(x.number)} · ${x.type==="quote"?"quote":"invoice"} · ${ukDate(x.date)}</option>`).join("")}</select></label>`:""; })():""}
+        <p class="sub" style="margin:0">Charged to this client in full.${l.docId?" It shows on that job's quote or invoice under Costs for this job, where you can add it to the bill.":""}</p>`:""}
+      ${/fuel|petrol|diesel/i.test((l.group||"")+" "+(l.desc||""))?`<p class="sub" style="margin:0;color:var(--warn)">Fuel for Daryl's car is already covered by the per-km rate in Car use, so log the trip there instead. Only add fuel here if it's for another vehicle (for example a hired van).</p>`:""}
       ${l.use==="business"?`<p class="sub" style="margin:0">A cost the business carries, such as tools or stock. Shared equally: Brad ${money(half)} · Daryl ${money(half)}.</p>`:""}
       ${l.use==="split"?`<div class="alloc">
         <p class="sub" style="margin:0">Charge a fair part to each job, for example a share of sheeting you'll reuse. The rest is carried by the business.</p>
@@ -2681,7 +2698,7 @@ function renderExpenseSA(app){
         if(!l.allocations.length){ toast(`Add a job and its share for item ${k+1}`); return; }
         if(l.allocations.reduce((t,a)=>t+a.amount,0)>+l.amount+0.001){ toast(`Item ${k+1}: the job shares add up to more than its cost`); return; } }
     }
-    e.lines=lines.map(l=>({desc:(l.desc||"").trim(),group:(l.group||"").trim(),amount:r2(l.amount),use:l.use,clientId:l.use==="job"?l.clientId:"",allocations:l.use==="split"?l.allocations:[]}));
+    e.lines=lines.map(l=>({desc:(l.desc||"").trim(),group:(l.group||"").trim(),amount:r2(l.amount),use:l.use,clientId:l.use==="job"?l.clientId:"",docId:l.use==="job"&&l.clientId?(l.docId||""):"",allocations:l.use==="split"?l.allocations:[]}));
     e.amount=r2(e.lines.reduce((t,l)=>t+l.amount,0));
     // keep the receipt-level fields in step for older screens and exports
     const uses=[...new Set(e.lines.map(l=>l.use))], jobIds=[...new Set(e.lines.filter(l=>l.use==="job").map(l=>l.clientId))];
@@ -3842,14 +3859,33 @@ function jobTravel(id){
   const km=r1(ts.reduce((s,t)=>s+(+t.km||0),0));
   return {ts,km,cost:r2(ts.reduce((s,t)=>s+tripAmt(t),0)),quotedKm,charge:r2(km*(+qbRates().kmClient||kmRate()))};
 }
+function jobCostLines(id){
+  const ids=jobDocIds(id), out=[];
+  allExpenses().filter(isSA).forEach(e=>(e.lines||[]).forEach(l=>{ if(l.use==="job"&&l.docId&&ids.has(l.docId)) out.push({e,l,amount:r2(+l.amount||0)}); }));
+  return out.sort((a,b)=>a.e.date.localeCompare(b.e.date));
+}
 function travelCardHTML(d){
-  if(docCur(d)!=="ZAR"||d.isNew) return "";
-  const j=jobTravel(d.id), line=(d.items||[]).find(it=>it.travel);
-  return `<div class="card" id="travel-card"><h2>Travel for this job</h2>
-    <div class="grid2"><div class="stat"><span class="label">Quoted</span><b>${fm(j.quotedKm)} km</b><span class="sub">${j.quotedKm?money(r2(j.quotedKm*(+qbRates().kmClient||kmRate()))):"Not worked out"}</span></div>
-      <div class="stat"><span class="label">Driven so far</span><b>${fm(j.km)} km</b><span class="sub">${j.ts.length} trip${j.ts.length===1?"":"s"} · ${money(j.cost)} to the car</span></div></div>
-    ${j.quotedKm&&j.km>j.quotedKm?`<p class="sub" style="margin:0;color:var(--warn)">${fm(r1(j.km-j.quotedKm))} km more than quoted.</p>`:""}
-    <div class="btns"><button type="button" class="btn small" id="tv-log">Log a trip for this job</button>${d.type==="invoice"&&j.km>0?`<button type="button" class="btn small" id="tv-put">${line?"Update":"Add"} travel on this invoice (${fm(j.km)} km)</button>`:""}</div></div>`;
+  if(docCur(d)!=="ZAR") return "";
+  const R=qbRates(), cr=+R.kmClient||kmRate(), isQ=d.type==="quote";
+  const tv=(d.survey&&d.survey.travel)||{}, line=(d.items||[]).find(it=>it.travel), costLine=(d.items||[]).find(it=>it.jobcosts);
+  const j=d.isNew?{ts:[],km:0,cost:0,quotedKm:0}:jobTravel(d.id), costs=d.isNew?[]:jobCostLines(d.id), costTot=r2(costs.reduce((s,x)=>s+x.amount,0));
+  const ow=qn(tv.oneWay), n=tv.days!==undefined&&tv.days!==""?qn(tv.days)+qn(tv.extra||0):"";
+  return `<div class="card" id="travel-card"><h2>Costs for this job</h2>
+    ${isQ?`<h3 class="qb-h3">Proposed travel</h3>
+      <div class="grid2"><label class="field"><span class="label">km each way</span><input id="tv-ow" inputmode="decimal" value="${ow||""}" placeholder="e.g. 12"></label>
+        <label class="field"><span class="label">Return trips</span><input id="tv-n" inputmode="numeric" value="${n}" placeholder="e.g. 4"></label></div>
+      <p class="sub" style="margin:0">Return trips = days on site plus any extra runs for materials.</p>
+      <p class="qb-geo" id="tv-calc">${ow&&n?`${fm(n)} × ${fm(ow*2)} km = ${fm(ow*2*n)} km × ${money(cr)} = ${money(r2(ow*2*n*cr))}`:"Type the distance and number of trips"}</p>
+      <div class="btns"><button type="button" class="btn small" id="tv-addq">${line?"Update":"Add"} travel on this quote</button></div>`:""}
+    ${d.isNew?"":`<h3 class="qb-h3">Travel</h3><div class="grid2"><div class="stat"><span class="label">Quoted</span><b>${fm(j.quotedKm)} km</b><span class="sub">${j.quotedKm?money(r2(j.quotedKm*cr)):"Not on the quote"}</span></div>
+      <div class="stat"><span class="label">Driven so far</span><b>${fm(j.km)} km</b><span class="sub">${j.ts.length} trip${j.ts.length===1?"":"s"} logged</span></div></div>
+      ${j.quotedKm&&j.km>j.quotedKm?`<p class="sub" style="margin:0;color:var(--warn)">${fm(r1(j.km-j.quotedKm))} km more than quoted.</p>`:""}
+      <div class="btns"><button type="button" class="btn small" id="tv-log">Log a trip for this job</button>${!isQ&&j.km>0?`<button type="button" class="btn small" id="tv-put">${line?"Update":"Add"} travel on this invoice (${fm(j.km)} km)</button>`:""}</div>
+      <h3 class="qb-h3">Receipt items for this job</h3>
+      ${costs.length?`<table class="qb-tbl">${costs.map(x=>`<tr><td>${esc(x.l.desc||x.e.supplier||"Item")}<span class="sub" style="display:block">${ukDate(x.e.date)} · ${esc(x.e.supplier||"")}</span></td><td></td><td>${money(x.amount)}</td></tr>`).join("")}<tr class="qb-tot"><td>Total</td><td></td><td>${money(costTot)}</td></tr></table>
+        ${!isQ?`<div class="btns"><button type="button" class="btn small" id="tv-costs">${costLine?"Update":"Add"} these on this invoice (${money(costTot)})</button></div>`:""}`
+      :`<p class="sub" style="margin:0">None yet. On a receipt, choose "A client's job", the client, then this ${isQ?"quote":"invoice"} number.</p>`}`}
+  </div>`;
 }
 /* ================= Car use: business trips in Daryl's car, paid back per km ================= */
 const kmRate=()=>+qbRates().km||4.95;
@@ -3899,15 +3935,17 @@ function renderTrips(app){
   </div>
   ${Object.keys(weeks).length?Object.entries(weeks).sort((a,b)=>b[0].localeCompare(a[0])).map(([w,ts])=>`
     <div class="sect"><h2>Week of ${ukDate(w)}</h2><span class="sub num">${fm(ts.reduce((s,t)=>s+(+t.km||0),0))} km · ${money(ts.reduce((s,t)=>s+tripAmt(t),0))}</span></div>
-    <div class="list">${ts.map(t=>`<button class="row" data-trip="${t.id}"><span class="who">${esc(t.route||t.purpose||"Trip")}</span><span class="amt">${money(tripAmt(t))}</span><span class="meta">${ukDate(t.date)} · ${fm(+t.km)} km · ${esc(t.purpose||"")}${tripJobLabel(t)?` · ${esc(tripJobLabel(t))}`:""}${t.driver&&t.driver!=="Daryl"?` · ${esc(t.driver)}'s car`:""}</span><span class="meta r">${t.paidOn?`Settled ${ukDate(t.paidOn)}`:"Not settled yet"}</span></button>`).join("")}</div>`).join("")
-  :`<div class="empty">No trips yet. Log each business trip as it happens, or at the end of the day.</div>`}`;
+    <div class="list">${ts.map(t=>`<div class="row trip-row" data-trip="${t.id}" role="button" tabindex="0"><span class="who">${esc(t.route||t.purpose||"Trip")}</span><span class="amt">${money(tripAmt(t))}</span><span class="meta">${ukDate(t.date)} · ${fm(+t.km)} km · ${esc(t.purpose||"")}${tripJobLabel(t)?` · ${esc(tripJobLabel(t))}`:""}${t.driver&&t.driver!=="Daryl"?` · ${esc(t.driver)}'s car`:""}</span><span class="meta r">${t.paidOn?`Settled ${ukDate(t.paidOn)}`:"Not settled yet"}</span><button type="button" class="icon-btn trip-x" data-tdel="${t.id}" aria-label="Delete this trip">✕</button></div>`).join("")}</div>`).join("")
+  :`<div class="empty">No trips yet. Log each business trip as it happens, or at the end of the day.</div>`}
+  ${sm.ts.length?`<p class="sub">Tap a trip to change it, or ✕ to delete it (tap twice).</p>`:""}`;
   if(ui.tripDoc&&!ed&&!ui.tripScrolled){ ui.tripScrolled=true; setTimeout(()=>{ const el=$("#tr-form"); if(el) el.scrollIntoView({block:"start"}); },30); }
   const calc=()=>{ const k=f.odo?Math.max(0,qn(f.odoEnd)-qn(f.odoStart)):qn(f.km); $("#tr-calc").textContent=`${fm(k)} km × ${money(R)} = ${money(r2(k*R))}`; };
   app.oninput=app.onchange=e=>{ const k=e.target.dataset.tf; if(k){ f[k]=e.target.value; calc(); } };
   app.querySelectorAll("[data-tdrv]").forEach(b=>b.onclick=()=>{ f.driver=b.dataset.tdrv; rerenderKeep(); });
   app.querySelectorAll("[data-tmode]").forEach(b=>b.onclick=()=>{ f.odo=b.dataset.tmode==="odo"; rerenderKeep(); });
   app.querySelectorAll("[data-tpur]").forEach(b=>b.onclick=()=>{ f.purpose=b.dataset.tpur; rerenderKeep(); });
-  app.querySelectorAll("[data-trip]").forEach(b=>b.onclick=()=>{ ui.tripEdit=b.dataset.trip; ui.tripDraft=null; render(); $("#tr-form").scrollIntoView({block:"start"}); });
+  app.querySelectorAll("[data-tdel]").forEach(b=>{ b.addEventListener("click",ev=>ev.stopPropagation()); armDelete(b,"✕",async()=>{ try{ await del("trips",b.dataset.tdel); if(ui.tripEdit===b.dataset.tdel){ ui.tripEdit=null; ui.tripDraft=null; } toast("Trip deleted"); render(); }catch(err){ toast("Couldn't delete: "+(err?.message||"try again")); } }); });
+  app.querySelectorAll("[data-trip]").forEach(b=>b.onclick=ev=>{ if(ev.target.closest("[data-tdel]")) return; ui.tripEdit=b.dataset.trip; ui.tripDraft=null; render(); $("#tr-form").scrollIntoView({block:"start"}); });
   const cancel=$("#tr-cancel"); if(cancel) cancel.onclick=()=>{ ui.tripEdit=null; ui.tripDraft=null; render(); };
   const dl=$("#tr-del"); if(dl) armDelete(dl,"Delete",async()=>{ try{ await del("trips",ed.id); ui.tripEdit=null; ui.tripDraft=null; toast("Trip deleted"); render(); }catch(err){ toast("Couldn't delete: "+(err?.message||"try again")); } });
   $("#tr-save").onclick=async()=>{
