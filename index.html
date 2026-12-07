@@ -696,6 +696,25 @@ nav.tabs button[aria-current="page"]::after{right:calc(-1 * var(--sh));backgroun
 .partner-card .label{display:block}
 .partner-card b{display:block;font-size:1.3rem;font-weight:800;margin:2px 0}
 @media (min-width:700px){.partner-card{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.pc-side{border-left:1px solid var(--line);padding-left:16px}}
+/* receipts itemised, shared costs, spending */
+.sup-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:-4px}
+.chip{border:1px solid var(--line);background:none;color:var(--fg);border-radius:99px;padding:6px 12px;font:inherit;font-size:.85rem;font-weight:600;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.item.ln{display:grid;gap:10px}
+.exp-links{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.sh-card{display:grid;gap:14px}
+.sh-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.sh-grid .label{display:block}.sh-grid b{display:block;font-size:1.3rem;font-weight:800;margin:2px 0}
+.sh-bal{padding:12px 14px;border-radius:10px;border:1px solid var(--line);font-weight:700}
+.sh-bal.even{color:var(--muted);font-weight:600}
+.sh-f{display:grid;gap:10px;padding-top:4px}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin-bottom:6px}
+.tbl table{width:100%;border-collapse:collapse;font-size:.92rem;font-variant-numeric:tabular-nums}
+.tbl th{font-family:var(--font-caps);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl tr:last-child td{border-bottom:0}
+.tbl .r{text-align:right;white-space:nowrap}
+.tbl tr.tap{cursor:pointer}.tbl tr.tap:hover td{background:var(--accent-soft)}
 </style>
 </head>
 <body>
@@ -765,6 +784,7 @@ const PARTNERS = ["Brad","Daryl"], THIRD = "Someone else";
 const SA_METHODS = ["Card","Cash","EFT / bank transfer","Mobile app","Other"];
 const isSA = e => (e.currency||"GBP")==="ZAR";
 function expSplit(e){
+  if((e.lines||[]).length){ const out={jobs:[],business:0}; e.lines.forEach(l=>{ const sp=lineSplit(l); out.jobs.push(...sp.jobs); out.business=r2(out.business+sp.business); }); return out; }
   const amt=r2(+e.amount||0);
   if(e.use==="job") return {jobs:e.clientId?[{clientId:e.clientId,documentId:e.documentId||"",amount:amt}]:[],business:e.clientId?0:amt};
   if(e.use==="split"){ const jobs=(e.allocations||[]).filter(a=>a.clientId&&+a.amount>0).map(a=>({...a,amount:r2(a.amount)})); return {jobs,business:r2(Math.max(0,amt-jobs.reduce((t,a)=>t+a.amount,0)))}; }
@@ -787,7 +807,7 @@ function directPayments(){
   Object.entries(S.invoices).forEach(([id,i])=>{ if(i.type!=="invoice"||i.status==="draft"||docCur(i)!==activeCur()) return; (i.payments||[]).forEach(p=>{ if(isDirect(p)&&+p.amount) out.push({...p,amount:+p.amount,invId:id,number:i.number,client:i.client?.name||"",clientId:i.clientId}); }); });
   return out;
 }
-const S = {settings:{...DEFAULT_SETTINGS}, invoices:{}, clients:{}, expenses:{}, items:{}, workers:{}, workDays:{}, ready:{invoices:false,clients:false,expenses:false,items:false}};
+const S = {settings:{...DEFAULT_SETTINGS}, invoices:{}, clients:{}, expenses:{}, items:{}, workers:{}, workDays:{}, suppliers:{}, settles:{}, ready:{invoices:false,clients:false,expenses:false,items:false}};
 const COLS=["invoices","clients","expenses","items"];
 let sb=null, user=null, downloads=true, assets=true, sampler=null, mode="loading", role="owner";
 // the admin role is South-Africa-only: it never sees the UK side or business/banking settings
@@ -924,8 +944,8 @@ function docToRow(id,i){
 }
 const rowToClient = r => ({name:r.name, address:r.address||"", phone:r.phone||"", email:r.email||"", notes:r.notes||"", source:r.source||"", currency:r.currency||"GBP", ...(r.history?{history:r.history}:{})});
 const clientToRow = (id,c) => ({id, name:c.name||"", address:c.address||"", phone:c.phone||"", email:c.email||"", notes:c.notes||"", source:c.source||"", currency:c.currency||activeCur(), history:c.history||null});
-const rowToExp = r => ({date:r.date, supplier:r.supplier||"", category:r.category, amount:+r.amount, method:r.method||"", clientId:r.client_id||"", notes:r.notes||"", receipts:r.receipts||[], source:r.source||"", workerId:r.worker_id||"", linkedPaymentId:r.linked_payment_id||"", documentId:r.document_id||"", owedTo:r.owed_to||"", currency:r.currency||"GBP", paidBy:r.paid_by||"", payerName:r.payer_name||"", use:r.use||"", allocations:r.allocations||[], repaid:!!r.repaid});
-const expToRow = (id,e) => ({id, date:e.date, supplier:e.supplier||"", category:e.category||"otherExpenses", amount:r2(e.amount), method:e.method||"", client_id:nn(e.clientId), notes:e.notes||"", receipts:e.receipts||[], source:e.source||"", worker_id:nn(e.workerId), linked_payment_id:nn(e.linkedPaymentId), document_id:nn(e.documentId), owed_to:nn(e.owedTo), currency:e.currency||activeCur(), paid_by:e.paidBy||null, payer_name:e.payerName||"", use:e.use||null, allocations:e.allocations||[], repaid:!!e.repaid});
+const rowToExp = r => ({date:r.date, supplier:r.supplier||"", category:r.category, amount:+r.amount, method:r.method||"", clientId:r.client_id||"", notes:r.notes||"", receipts:r.receipts||[], source:r.source||"", workerId:r.worker_id||"", linkedPaymentId:r.linked_payment_id||"", documentId:r.document_id||"", owedTo:r.owed_to||"", currency:r.currency||"GBP", paidBy:r.paid_by||"", payerName:r.payer_name||"", use:r.use||"", allocations:r.allocations||[], repaid:!!r.repaid, repaidBy:r.repaid_by||"", lines:r.lines||[]});
+const expToRow = (id,e) => ({id, date:e.date, supplier:e.supplier||"", category:e.category||"otherExpenses", amount:r2(e.amount), method:e.method||"", client_id:nn(e.clientId), notes:e.notes||"", receipts:e.receipts||[], source:e.source||"", worker_id:nn(e.workerId), linked_payment_id:nn(e.linkedPaymentId), document_id:nn(e.documentId), owed_to:nn(e.owedTo), currency:e.currency||activeCur(), paid_by:e.paidBy||null, payer_name:e.payerName||"", use:e.use||null, allocations:e.allocations||[], repaid:!!e.repaid, repaid_by:e.repaidBy||null, lines:e.lines||[]});
 
 async function fetchAll(table){
   const out=[]; const step=1000;
@@ -939,6 +959,9 @@ let lastLoad=0;
 async function loadAll(){
   const [docs,pays,clients,exps,items,settings,hist,workers,days]=await Promise.all(["documents","payments","clients","expenses","saved_items","settings","income_history","workers","work_days"].map(fetchAll));
   S.workers=Object.fromEntries(workers.map(r=>[r.id,{name:r.name,dayRate:+r.day_rate,trackingFrom:r.tracking_from,active:r.active,notes:r.notes||"",currency:r.currency||"GBP"}]));
+  try{ const [sups,stl]=await Promise.all(["suppliers","partner_settlements"].map(fetchAll));
+    S.suppliers=Object.fromEntries(sups.map(r=>[r.id,{name:r.name,currency:r.currency||"ZAR"}]));
+    S.settles=Object.fromEntries(stl.map(r=>[r.id,{date:r.date,amount:+r.amount,from:r.from_partner,to:r.to_partner,notes:r.notes||"",currency:r.currency||"ZAR"}])); }catch(e){}
   S.workDays=Object.fromEntries(days.map(r=>[r.id,{workerId:r.worker_id,date:r.date,portion:+r.portion,amount:+r.amount,clientId:r.client_id||"",documentId:r.document_id||"",notes:r.notes||"",kind:r.kind||"day",currency:r.currency||"GBP"}]));
   const byDoc={}; pays.forEach(p=>(byDoc[p.document_id]=byDoc[p.document_id]||[]).push(p));
   S.invoices=Object.fromEntries(docs.map(r=>[r.id,rowToDoc(r,byDoc[r.id])]));
@@ -969,6 +992,10 @@ async function put(col,id,data){
     S.workers[id]=clean; chk(await sb.from("workers").upsert({id,name:clean.name,day_rate:r2(clean.dayRate),tracking_from:clean.trackingFrom||todayISO(),active:clean.active!==false,notes:clean.notes||"",currency:clean.currency||activeCur()}));
   } else if(col==="workDays"){
     S.workDays[id]=clean; chk(await sb.from("work_days").upsert({id,worker_id:clean.workerId,date:clean.date,portion:+clean.portion||0,amount:r2(clean.amount),client_id:nn(clean.clientId),document_id:nn(clean.documentId),notes:clean.notes||"",kind:clean.kind||"day",currency:clean.currency||activeCur()}));
+  } else if(col==="suppliers"){
+    S.suppliers[id]=clean; chk(await sb.from("suppliers").upsert({id,name:clean.name,currency:clean.currency||"ZAR"}));
+  } else if(col==="settles"){
+    S.settles[id]=clean; chk(await sb.from("partner_settlements").upsert({id,date:clean.date,amount:r2(clean.amount),from_partner:clean.from,to_partner:clean.to,notes:clean.notes||"",currency:clean.currency||"ZAR"}));
   } else if(col==="items"){
     S.items[id]=clean; chk(await sb.from("saved_items").upsert({id,description:clean.desc,rate:r2(clean.rate)}));
   } else if(col==="invoices"){
@@ -990,7 +1017,7 @@ async function putWorkDays(rows){
   saveSnapshot();
 }
 async function del(col,id){
-  const table={clients:"clients",expenses:"expenses",items:"saved_items",invoices:"documents",workers:"workers",workDays:"work_days"}[col];
+  const table={clients:"clients",expenses:"expenses",items:"saved_items",invoices:"documents",workers:"workers",workDays:"work_days",suppliers:"suppliers",settles:"partner_settlements"}[col];
   chk(await sb.from(table).delete().eq("id",id));
   delete S[col][id];
   saveSnapshot();
@@ -1017,7 +1044,7 @@ async function uploadReceipt(blob,type,expId){
 }
 async function removeReceipt(path){ try{ await sb.storage.from(BUCKET).remove([path]); }catch(e){} }
 
-const LIVE = new Set(["home","clients","client","quotes","invoices","more","income","quarter","expenses","items","team","worker","week"]);
+const LIVE = new Set(["home","clients","client","quotes","invoices","more","income","quarter","expenses","items","team","worker","week","shared","spending"]);
 function liveRefresh(){ if(!LIVE.has(screen)) return; const y=scrollY; render(); scrollTo(0,y); }
 // pick up changes made on another device when the app comes back to the front
 document.addEventListener("visibilitychange",async()=>{
@@ -1068,7 +1095,7 @@ async function flushOutbox(){
   } finally { flushing=false; netBadge(); }
 }
 let snapT=null;
-function saveSnapshot(){ clearTimeout(snapT); snapT=setTimeout(()=>{ if(!user) return; idb.set("books:"+user.id,{at:Date.now(),role,S:{invoices:S.invoices,clients:S.clients,expenses:S.expenses,items:S.items,settings:S.settings,history:S.history,workers:S.workers,workDays:S.workDays}}).catch(()=>{}); },400); }
+function saveSnapshot(){ clearTimeout(snapT); snapT=setTimeout(()=>{ if(!user) return; idb.set("books:"+user.id,{at:Date.now(),role,S:{invoices:S.invoices,clients:S.clients,expenses:S.expenses,items:S.items,settings:S.settings,history:S.history,workers:S.workers,workDays:S.workDays,suppliers:S.suppliers,settles:S.settles}}).catch(()=>{}); },400); }
 async function loadSnapshot(){ const snap=user&&await idb.get("books:"+user.id).catch(()=>null); if(!snap) return false;
   Object.assign(S,snap.S); S.ready={invoices:true,clients:true,expenses:true,items:true}; role=snap.role||"owner"; if(restricted()) ui.region="ZA"; return snap.at; }
 // a small badge on the ribbon: offline, or changes still waiting to be sent
@@ -1081,8 +1108,8 @@ addEventListener("online",async()=>{ netOffline=false; netBadge(); await flushOu
 addEventListener("offline",()=>{ netOffline=true; netBadge(); });
 
 /* ---- updates: tell whoever is using the app when a newer version has been put live ---- */
-const APP_VERSION="2026-12-07.1";
-const APP_NOTE="Receipts now record who paid (Brad, Daryl or someone else) and split shared costs 50/50";
+const APP_VERSION="2026-12-07.2";
+const APP_NOTE="Receipts itemised, saved suppliers, Shared costs and Spending report";
 let updShown=false;
 async function checkForUpdate(){
   if(updShown||!navigator.onLine) return;
@@ -2009,6 +2036,8 @@ function renderMore(app){
     ${uk?item("go","quarter",'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>',`This quarter (${cq?cq.label:"Q1"})`,`Figures for your HMRC quarterly update`, JSON.stringify({Y,n:cq?cq.n:1})):""}
     ${item("go","items",'<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8M12 13v8"/>',"Items","Saved jobs and prices to add to quotes and invoices")}
     ${item("go","expenses",'<path d="M3 7h18v13H3z"/><path d="M16 13h.01M3 7l3-4h12l3 4"/>',"Expenses","Materials, wages, van, leads and more")}
+    ${uk?"":item("go","shared",'<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M2.5 20c.6-3 2.8-5 5.5-5s4.9 2 5.5 5M10.5 20c.6-3 2.8-5 5.5-5s4.9 2 5.5 5"/>',"Shared costs","Business costs split between Brad and Daryl")}
+    ${uk?"":item("go","spending",'<path d="M4 19h16M7 15v-4M12 15V6M17 15v-7"/>',"Spending","What we buy, by group, job and month, with a spreadsheet")}
     ${item("go","setaside",'<path d="M12 3v18M5 8h14M7 8l-3 7h6zM17 8l-3 7h6z"/>',"Retention &amp; review","Balances you're not counting as owed: retention, queries, write-offs")}
     ${item("go","team",'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.2.6 3.5 2.6 3.5 6"/>',"Team","Days worked, what you owe and pay your painters")}
   </div>
@@ -2264,7 +2293,7 @@ function renderExpenses(app){
     <input id="exp-q" type="search" placeholder="Search" value="${esc(ui.expQ)}">
     <select id="exp-cat"><option value="">All categories</option>${CATS.map(([k,l])=>`<option value="${k}" ${ui.expCat===k?"selected":""}>${l}</option>`).join("")}</select>
   </div>
-  ${activeCur()==="ZAR"?partnerCard():""}
+  ${activeCur()==="ZAR"?`<div class="exp-links"><button class="btn small" data-act="go" data-v="shared">Shared costs</button><button class="btn small" data-act="go" data-v="spending">Spending report</button></div>`:""}
   <div class="pills"><button class="pill" id="exp-miss" aria-pressed="${!!ui.expMissing}">Missing a receipt (${taxExpenses().filter(noRcpt).length})</button></div>
   ${Object.keys(groups).length>1?`<div class="btns" style="justify-content:flex-end;margin:4px 0 -4px"><button class="btn small" id="exp-all">${Object.keys(groups).every(k=>expMonthOpen(k))?"Collapse all":"Expand all"}</button></div>`:""}
   ${loading("expenses")?`<div class="empty">Loading…</div>`:Object.keys(groups).length?Object.entries(groups).map(([k,es])=>`
@@ -2295,7 +2324,7 @@ function openPainterMat(wid){
 }
 function openExpense(id,scan){
   expDraft = id ? {id,...JSON.parse(JSON.stringify(S.expenses[id]))} : {id:uid("exp_"),isNew:true,date:todayISO(),supplier:"",category:"costOfGoods",amount:"",method:"Card",clientId:"",notes:"",receipts:[],currency:activeCur(),
-    ...(activeCur()==="ZAR"?{paidBy:restricted()?"Daryl":"Brad",use:"",allocations:[],payerName:"",repaid:false}:{})};
+    ...(activeCur()==="ZAR"?{paidBy:restricted()?"Daryl":"Brad",use:"",allocations:[],payerName:"",repaid:false,repaidBy:"",lines:[newLine()]}:{})};
   if(!Array.isArray(expDraft.receipts)) expDraft.receipts=[];
   expDraft._removed=[];
   go("expense");
@@ -2337,6 +2366,7 @@ function saPaidFor(e,clientOpts){
     </div>`:""}`;
 }
 function renderExpense(app){
+  if(isSA(expDraft)) return renderExpenseSA(app);
   const e=expDraft;
   const clientOpts=Object.entries(S.clients).filter(([,c])=>(c.currency||"GBP")===(e.currency||activeCur())).sort((a,b)=>a[1].name.localeCompare(b[1].name)).map(([id,c])=>`<option value="${id}" ${e.clientId===id?"selected":""}>${esc(c.name)}</option>`).join("");
   app.innerHTML=`
@@ -2406,6 +2436,257 @@ function renderExpense(app){
       for(const rid of _removed) await removeReceipt(rid);
       toast("Expense saved"); back(); }catch(err){ toast("Couldn't save: "+(err?.message||"try again")); } };
   const d=$("#del"); if(d) armDelete(d,"Delete",async()=>{ await del("expenses",e.id); for(const r of e.receipts) await removeReceipt(rcptPath(r)); await unlinkClientPayment(e); toast("Expense deleted"); back(); });
+}
+
+/* ================= South Africa: receipts itemised, shared costs, spending ================= */
+const GROUPS=["Paint","Primer & undercoat","Fillers & sealants","Consumables (tape, sheeting, sandpaper)","Brushes & rollers","Tools & equipment","Ladders & access","Protective gear","Cleaning","Stock held for later jobs","Fuel & travel","Printing & advertising","Other"];
+const newLine = () => ({desc:"",group:"",amount:"",use:"",clientId:"",allocations:[]});
+function lineSplit(l){
+  const amt=r2(+l.amount||0);
+  if(l.use==="job"&&l.clientId) return {jobs:[{clientId:l.clientId,amount:amt}],business:0};
+  if(l.use==="split"){ const jobs=(l.allocations||[]).filter(a=>a.clientId&&+a.amount>0).map(a=>({clientId:a.clientId,amount:r2(a.amount)})); return {jobs,business:r2(Math.max(0,amt-jobs.reduce((t,a)=>t+a.amount,0)))}; }
+  return {jobs:[],business:amt};
+}
+// every item bought, across all South African receipts (a receipt saved before items existed counts as one item)
+function spendLines(){
+  const out=[];
+  allExpenses().filter(isSA).forEach(e=>{
+    const ls=(e.lines||[]).length?e.lines:[{desc:e.notes||e.supplier||"",group:"",amount:e.amount,use:e.use||"business",clientId:e.clientId,allocations:e.allocations||[]}];
+    ls.forEach(l=>{ const sp=lineSplit(l); out.push({exp:e,date:e.date,supplier:e.supplier||"",desc:l.desc||"",group:l.group||"Not grouped",amount:r2(+l.amount||0),use:l.use||"business",jobs:sp.jobs,business:sp.business,paidBy:payerLabel(e)}); });
+  });
+  return out;
+}
+// who covered the shared (business) costs, and what has been passed between Brad and Daryl to balance them
+function partnerSummary(){
+  const paid={Brad:0,Daryl:0}; let total=0, waiting=0; const shared=[];
+  allExpenses().filter(isSA).forEach(e=>{
+    const b=expSplit(e).business; if(b<=0) return;
+    const who=e.paidBy===THIRD?(e.repaid?e.repaidBy:""):e.paidBy;
+    if(who==="Brad"||who==="Daryl"){ paid[who]=r2(paid[who]+b); total=r2(total+b); shared.push({...e,shared:b,who}); }
+    else if(e.paidBy===THIRD) waiting=r2(waiting+b);
+  });
+  const settles=Object.entries(S.settles||{}).map(([id,x])=>({id,...x})).filter(x=>(x.currency||"ZAR")==="ZAR").sort((a,b)=>b.date.localeCompare(a.date));
+  let toBrad=r2((paid.Brad-paid.Daryl)/2);
+  settles.forEach(x=>{ if(x.from==="Daryl"&&x.to==="Brad") toBrad=r2(toBrad-x.amount); else if(x.from==="Brad"&&x.to==="Daryl") toBrad=r2(toBrad+x.amount); });
+  return {paid,total,half:r2(total/2),shared:shared.sort((a,b)=>b.date.localeCompare(a.date)),settles,toBrad,waiting};
+}
+const balanceLine = toBrad => Math.abs(toBrad)<0.005 ? "Shared costs are balanced" : toBrad>0 ? `Balancing payment: ${money(toBrad)} to Brad` : `Balancing payment: ${money(-toBrad)} to Daryl`;
+function savedSuppliers(){
+  const recent={}; allExpenses().filter(isSA).forEach(e=>{ const k=(e.supplier||"").trim().toLowerCase(); if(k&&(!recent[k]||e.date>recent[k])) recent[k]=e.date; });
+  return Object.values(S.suppliers||{}).filter(x=>(x.currency||"ZAR")==="ZAR").map(x=>x.name).sort((a,b)=>(recent[b.toLowerCase()]||"").localeCompare(recent[a.toLowerCase()]||"")||a.localeCompare(b));
+}
+async function rememberSupplier(name){
+  name=(name||"").trim(); if(!name) return;
+  if(Object.values(S.suppliers||{}).some(x=>x.name.trim().toLowerCase()===name.toLowerCase())) return;
+  try{ await put("suppliers","sup_"+md5ish(name.toLowerCase()),{name,currency:"ZAR"}); }catch(e){}
+}
+function md5ish(s){ let h1=0x811c9dc5,h2=0x1b873593; for(let i=0;i<s.length;i++){ const c=s.charCodeAt(i); h1=Math.imul(h1^c,16777619); h2=Math.imul(h2^c,0x5bd1e995); } return (h1>>>0).toString(16)+(h2>>>0).toString(16); }
+
+function renderExpenseSA(app){
+  const e=expDraft;
+  if(!Array.isArray(e.lines)||!e.lines.length){ // a receipt from before items existed: start with one item carrying its details
+    e.lines=[{...newLine(),desc:e.isNew?"":(e.notes||""),amount:e.isNew?(e.amount||""):e.amount,use:e.use||"",clientId:e.clientId||"",allocations:e.allocations||[]}];
+  }
+  const clients=Object.entries(S.clients).filter(([,c])=>(c.currency||"GBP")==="ZAR").sort((a,b)=>a[1].name.localeCompare(b[1].name));
+  const cliSel=(val,attrs)=>`<select ${attrs}><option value="">Choose a client</option>${clients.map(([id,c])=>`<option value="${id}" ${val===id?"selected":""}>${esc(c.name)}</option>`).join("")}</select>`;
+  const seg=(id,opts,cur,extra="")=>`<div class="seg2 seg-${opts.length}" ${id?`id="${id}"`:""} ${extra}>${opts.map(([v,l])=>`<button type="button" data-v="${esc(v)}" aria-pressed="${cur===v}">${l}</button>`).join("")}</div>`;
+  const total=r2(e.lines.reduce((t,l)=>t+(+l.amount||0),0));
+  const sups=savedSuppliers();
+  const groups=[...new Set([...GROUPS,...spendLines().map(l=>l.group).filter(g=>g&&g!=="Not grouped")])];
+  app.innerHTML=`
+  <div class="top">${backBtn()}<button class="btn small primary" id="save">Save</button></div>
+  <h1 style="margin-bottom:12px">${e.isNew?"New receipt":"Edit receipt"}</h1>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>Receipt photo</h2>${e.receipts.length?`<span class="tag-ok">${e.receipts.length} attached</span>`:`<span class="tag-miss">None yet</span>`}</div>
+    <div class="dropzone" id="rc-drop">
+      <div class="sub">Take a photo of the receipt, or choose a photo or PDF.</div>
+      <label class="btn primary" for="rc-file">Add receipt</label>
+      <input id="rc-file" type="file" accept="image/*,application/pdf" hidden>
+      <div class="sub" id="rc-status" role="status"></div>
+    </div>
+    ${e.receipts.length?`<div class="rcpts">${receiptCards(e)}</div>`:""}
+  </div>
+  <div class="card">
+    <h2>Where and who</h2>
+    <div class="grid2">
+      <label class="field"><span class="label">Date</span><input type="date" data-e="date" value="${esc(e.date)}"></label>
+      <label class="field"><span class="label">How it was paid</span><select data-e="method">${SA_METHODS.map(m=>`<option ${e.method===m?"selected":""}>${m}</option>`).join("")}</select></label>
+    </div>
+    <label class="field"><span class="label">Supplier</span><input id="e-sup" data-e="supplier" list="suppliers" value="${esc(e.supplier)}" placeholder="Type a new one, or pick below"></label>
+    <datalist id="suppliers">${sups.map(s=>`<option value="${esc(s)}">`).join("")}</datalist>
+    ${sups.length?`<div class="sup-chips">${sups.slice(0,8).map(s=>`<button type="button" class="chip" data-sup="${esc(s)}" aria-pressed="${(e.supplier||"").trim().toLowerCase()===s.toLowerCase()}">${esc(s)}</button>`).join("")}</div>`:""}
+    <div class="field"><span class="label">Paid by</span>${seg("e-pby",[["Brad","Brad"],["Daryl","Daryl"],[THIRD,"Someone else"]],e.paidBy)}</div>
+    ${e.paidBy===THIRD?`<label class="field"><span class="label">Who paid?</span><input data-e="payerName" value="${esc(e.payerName||"")}" placeholder="e.g. a contractor or one of the team"></label>
+      <label class="check"><input type="checkbox" id="e-repaid" ${e.repaid?"checked":""}> We've paid them back</label>
+      ${e.repaid?`<div class="field"><span class="label">Paid back by</span>${seg("e-rby",[["Brad","Brad"],["Daryl","Daryl"]],e.repaidBy)}</div>`:""}`:""}
+    <label class="field"><span class="label">Tax category</span><select data-e="category">${CATS.filter(([k])=>k!=="cisPaymentsToSubcontractors").map(([k,l])=>`<option value="${k}" ${e.category===k?"selected":""}>${l}</option>`).join("")}</select></label>
+  </div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2>What was bought</h2><span class="sub">${e.lines.length} item${e.lines.length===1?"":"s"}</span></div>
+    <datalist id="groups">${groups.map(g=>`<option value="${esc(g)}">`).join("")}</datalist>
+    ${e.lines.map((l,k)=>{ const sp=lineSplit(l), half=r2(sp.business/2); return `<div class="item ln">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="item-no">Item ${k+1}</span>${e.lines.length>1?`<button type="button" class="icon-btn" data-lnrm="${k}" aria-label="Remove item ${k+1}">✕</button>`:""}</div>
+      <label class="field"><span class="label">What is it?</span><input data-ln="${k}" data-f="desc" value="${esc(l.desc)}" placeholder="e.g. 20L Dulux white, 9-inch roller, dust sheets"></label>
+      <div class="grid2">
+        <label class="field"><span class="label">Group</span><input data-ln="${k}" data-f="group" list="groups" value="${esc(l.group)}" placeholder="Choose or type"></label>
+        <label class="field"><span class="label">Cost R</span><input data-ln="${k}" data-f="amount" inputmode="decimal" value="${esc(l.amount)}" placeholder="0.00"></label>
+      </div>
+      <div class="field"><span class="label">Who is it for?</span>${seg("",[["job","A client's job"],["business","The business"],["split","Share across jobs"]],l.use,`data-lnuse="${k}"`)}</div>
+      ${l.use==="job"?`<label class="field"><span class="label">Client</span>${cliSel(l.clientId,`data-ln="${k}" data-f="clientId" data-re="1"`)}</label><p class="sub" style="margin:0">Charged to this client in full.</p>`:""}
+      ${l.use==="business"?`<p class="sub" style="margin:0">A cost the business carries, such as tools or stock. Shared equally: Brad ${money(half)} · Daryl ${money(half)}.</p>`:""}
+      ${l.use==="split"?`<div class="alloc">
+        <p class="sub" style="margin:0">Charge a fair part to each job, for example a share of sheeting you'll reuse. The rest is carried by the business.</p>
+        ${(l.allocations||[]).map((a,j)=>`<div class="alloc-row">${cliSel(a.clientId||"",`data-al="${k}:${j}" data-f="clientId"`)}<input data-al="${k}:${j}" data-f="amount" inputmode="decimal" placeholder="0.00" value="${esc(a.amount||"")}"><button type="button" class="icon-btn" data-alrm="${k}:${j}" aria-label="Remove this job">✕</button></div>`).join("")}
+        <button type="button" class="btn small" data-aladd="${k}">+ Add a job</button>
+        <p class="sub" style="margin:0">To jobs ${money(r2((+l.amount||0)-sp.business))} · Carried by the business ${money(sp.business)} (Brad ${money(half)} · Daryl ${money(half)})</p>
+      </div>`:""}
+    </div>`; }).join("")}
+    <button type="button" class="btn" id="e-lnadd">+ Add another item</button>
+    <div class="totals"><div class="big"><span>Receipt total</span><span id="e-total">${money(total)}</span></div></div>
+  </div>
+  <div class="card"><label class="field"><span class="label">Notes (optional)</span><textarea data-e="notes" rows="2">${esc(e.notes)}</textarea></label></div>
+  ${e.isNew?"":`<div class="btns" style="justify-content:flex-end"><button class="btn danger" id="del">Delete</button></div>`}
+  <div style="height:72px"></div>
+  <div class="actionbar docbar"><span class="ab-fig"><span class="label">Total</span><b id="ab-amt">${money(total)}</b></span><button class="btn primary" id="save2">Save receipt</button></div>`;
+  const upTotal=()=>{ const t=r2(e.lines.reduce((s,l)=>s+(+l.amount||0),0)); $("#e-total").textContent=money(t); $("#ab-amt").textContent=money(t); };
+  app.oninput=app.onchange=ev=>{ const t=ev.target;
+    if(t.dataset.e){ e[t.dataset.e]=t.value; }
+    if(t.dataset.ln!==undefined){ e.lines[+t.dataset.ln][t.dataset.f]=t.value; if(t.dataset.f==="amount") upTotal(); if(ev.type==="change"&&(t.dataset.re||t.dataset.f==="amount")) rerenderKeep(); }
+    if(t.dataset.al!==undefined){ const [k,j]=t.dataset.al.split(":").map(Number); e.lines[k].allocations[j][t.dataset.f]=t.value; if(ev.type==="change") rerenderKeep(); }
+  };
+  app.querySelectorAll("#e-pby button").forEach(b=>b.onclick=()=>{ e.paidBy=b.dataset.v; rerenderKeep(); });
+  app.querySelectorAll("#e-rby button").forEach(b=>b.onclick=()=>{ e.repaidBy=b.dataset.v; rerenderKeep(); });
+  const rp=$("#e-repaid"); if(rp) rp.onchange=()=>{ e.repaid=rp.checked; if(e.repaid&&!e.repaidBy) e.repaidBy=restricted()?"Daryl":"Brad"; rerenderKeep(); };
+  app.querySelectorAll("[data-sup]").forEach(b=>b.onclick=()=>{ e.supplier=b.dataset.sup; rerenderKeep(); });
+  app.querySelectorAll("[data-lnuse] button").forEach(b=>b.onclick=()=>{ const k=+b.parentElement.dataset.lnuse, l=e.lines[k]; l.use=b.dataset.v; if(l.use==="split"&&!(l.allocations||[]).length) l.allocations=[{clientId:"",amount:""}]; if(l.use!=="job") l.clientId=""; rerenderKeep(); });
+  app.querySelectorAll("[data-lnrm]").forEach(b=>b.onclick=()=>{ e.lines.splice(+b.dataset.lnrm,1); rerenderKeep(); });
+  app.querySelectorAll("[data-aladd]").forEach(b=>b.onclick=()=>{ const l=e.lines[+b.dataset.aladd]; (l.allocations=l.allocations||[]).push({clientId:"",amount:""}); rerenderKeep(); });
+  app.querySelectorAll("[data-alrm]").forEach(b=>b.onclick=()=>{ const [k,j]=b.dataset.alrm.split(":").map(Number); e.lines[k].allocations.splice(j,1); rerenderKeep(); });
+  $("#e-lnadd").onclick=()=>{ const prev=e.lines[e.lines.length-1]; e.lines.push({...newLine(),use:prev?.use==="split"?"":(prev?.use||""),clientId:prev?.use==="job"?prev.clientId:""}); rerenderKeep(); };
+  app.querySelectorAll("[data-rmr]").forEach(b=>b.onclick=()=>{ const r=e.receipts.splice(+b.dataset.rmr,1)[0]; if(r) e._removed.push(rcptPath(r)); rerenderKeep(); toast("Receipt removed. Save to confirm."); });
+  fillReceiptImages(app);
+  const fi=$("#rc-file"); if(fi) fi.onchange=ev=>{ const f=ev.target.files[0]; ev.target.value=""; if(f) addReceipt(f); };
+  const save=async()=>{
+    if(!e.date){ toast("Enter the date"); return; }
+    if(!(e.supplier||"").trim()){ toast("Add the supplier"); return; }
+    if(!e.paidBy){ toast("Choose who paid"); return; }
+    if(e.paidBy===THIRD&&!(e.payerName||"").trim()){ toast("Add who paid"); return; }
+    const lines=e.lines.filter(l=>+l.amount>0||(l.desc||"").trim());
+    if(!lines.length){ toast("Add what was bought and its cost"); return; }
+    for(const [k,l] of lines.entries()){
+      if(!(+l.amount>0)){ toast(`Add the cost of item ${k+1}`); return; }
+      if(!l.use){ toast(`Choose who item ${k+1} is for`); return; }
+      if(l.use==="job"&&!l.clientId){ toast(`Choose the client for item ${k+1}`); return; }
+      if(l.use==="split"){ l.allocations=(l.allocations||[]).filter(a=>a.clientId&&+a.amount>0).map(a=>({clientId:a.clientId,amount:r2(a.amount)}));
+        if(!l.allocations.length){ toast(`Add a job and its share for item ${k+1}`); return; }
+        if(l.allocations.reduce((t,a)=>t+a.amount,0)>+l.amount+0.001){ toast(`Item ${k+1}: the job shares add up to more than its cost`); return; } }
+    }
+    e.lines=lines.map(l=>({desc:(l.desc||"").trim(),group:(l.group||"").trim(),amount:r2(l.amount),use:l.use,clientId:l.use==="job"?l.clientId:"",allocations:l.use==="split"?l.allocations:[]}));
+    e.amount=r2(e.lines.reduce((t,l)=>t+l.amount,0));
+    // keep the receipt-level fields in step for older screens and exports
+    const uses=[...new Set(e.lines.map(l=>l.use))], jobIds=[...new Set(e.lines.filter(l=>l.use==="job").map(l=>l.clientId))];
+    e.use=uses.length===1&&uses[0]!=="split"?uses[0]:"split"; e.clientId=e.use==="job"&&jobIds.length===1?jobIds[0]:""; e.allocations=[];
+    if(e.paidBy!==THIRD){ e.payerName=""; e.repaid=false; e.repaidBy=""; }
+    const {id,isNew,_removed,_touched,...data}=e;
+    try{ await put("expenses",id,data); await rememberSupplier(e.supplier);
+      for(const rid of _removed) await removeReceipt(rid);
+      toast("Receipt saved"); back(); }catch(err){ toast("Couldn't save: "+(err?.message||"try again")); }
+  };
+  $("#save").onclick=save; $("#save2").onclick=save;
+  const d=$("#del"); if(d) armDelete(d,"Delete",async()=>{ await del("expenses",e.id); for(const r of e.receipts) await removeReceipt(rcptPath(r)); toast("Receipt deleted"); back(); });
+}
+
+function renderShared(app){
+  const p=partnerSummary(), others=owedToOthers();
+  app.innerHTML=`
+  <div class="top">${backBtn("Money")}</div>
+  <h1 style="margin-bottom:4px">Shared costs</h1>
+  <p class="sub" style="margin:0 0 14px">Anything bought for the business rather than for one client is shared equally between Brad and Daryl.</p>
+  <div class="card sh-card">
+    <div class="sh-grid">
+      <div><span class="label">Shared costs to date</span><b>${money(p.total)}</b><span class="sub">Each partner's half ${money(p.half)}</span></div>
+      <div><span class="label">Paid by Brad</span><b>${money(p.paid.Brad)}</b></div>
+      <div><span class="label">Paid by Daryl</span><b>${money(p.paid.Daryl)}</b></div>
+    </div>
+    <div class="sh-bal ${Math.abs(p.toBrad)<0.005?"even":""}">${balanceLine(p.toBrad)}</div>
+    ${Math.abs(p.toBrad)>=0.005?`<button class="btn" id="sh-rec">Record a balancing payment</button>`:""}
+    <div id="sh-form"></div>
+  </div>
+  ${others.length?`<div class="sect"><h2>Paid by someone else</h2><span class="sub">To pay back</span></div>
+  <div class="list">${others.map(e=>`<button class="row" data-act="expense" data-v="${e.id}"><span class="who">${esc(payerLabel(e))}</span><span class="amt">${money(e.amount)}</span><span class="meta">${ukDate(e.date)} · ${esc(e.supplier||"")}</span></button>`).join("")}</div>`:""}
+  ${p.settles.length?`<div class="sect"><h2>Balancing payments</h2></div>
+  <div class="list">${p.settles.map(x=>`<div class="row"><span class="who">${esc(x.from)} to ${esc(x.to)}</span><span class="amt">${money(x.amount)}</span><span class="meta">${ukDate(x.date)}${x.notes?` · ${esc(x.notes)}`:""}</span><button class="icon-btn" data-stdel="${x.id}" aria-label="Delete this payment">✕</button></div>`).join("")}</div>`:""}
+  <div class="sect"><h2>Shared receipts</h2><span class="sub">${p.shared.length}</span></div>
+  <div class="list">${p.shared.length?p.shared.map(e=>`<button class="row" data-act="expense" data-v="${e.id}"><span class="who">${esc(e.supplier||"Receipt")}</span><span class="amt">${money(e.shared)}</span><span class="meta">${ukDate(e.date)} · paid by ${esc(e.who)} · half each ${money(r2(e.shared/2))}</span></button>`).join(""):`<div class="empty">No shared costs yet.</div>`}</div>
+  ${p.waiting?`<p class="sub">${money(p.waiting)} of shared costs was paid by someone else and isn't included until it's paid back.</p>`:""}`;
+  const rec=$("#sh-rec"); if(rec) rec.onclick=()=>{
+    const from=p.toBrad>0?"Daryl":"Brad", to=from==="Daryl"?"Brad":"Daryl";
+    $("#sh-form").innerHTML=`<div class="sh-f"><p class="sub" style="margin:0">${from} to ${to}</p><div class="grid2">
+      <label class="field"><span class="label">Date</span><input type="date" id="st-date" value="${todayISO()}"></label>
+      <label class="field"><span class="label">Amount R</span><input id="st-amt" inputmode="decimal" value="${Math.abs(p.toBrad).toFixed(2)}"></label></div>
+      <label class="field"><span class="label">Note (optional)</span><input id="st-note" placeholder="e.g. EFT"></label>
+      <div class="btns"><button class="btn primary" id="st-save">Save payment</button></div></div>`;
+    rec.remove();
+    $("#st-save").onclick=async()=>{ const amt=r2($("#st-amt").value); if(!(amt>0)){ toast("Enter the amount"); return; }
+      try{ await put("settles",uid("stl_"),{date:$("#st-date").value||todayISO(),amount:amt,from,to,notes:$("#st-note").value.trim(),currency:"ZAR"}); toast("Payment recorded"); render(); }catch(err){ toast("Couldn't save: "+(err?.message||"try again")); } };
+  };
+  app.querySelectorAll("[data-stdel]").forEach(b=>armDelete(b,"✕",async()=>{ await del("settles",b.dataset.stdel); toast("Payment deleted"); render(); }));
+}
+
+function renderSpending(app){
+  const per=ui.spendPer||"year", today=todayISO();
+  const from=per==="month"?today.slice(0,7)+"-01":per==="year"?today.slice(0,4)+"-01-01":"0000";
+  const ls=spendLines().filter(l=>l.date>=from).sort((a,b)=>b.date.localeCompare(a.date));
+  const sum=(arr,f)=>r2(arr.reduce((t,x)=>t+f(x),0));
+  const toJobs=l=>sum(l.jobs,j=>j.amount);
+  const by=(key)=>{ const m={}; ls.forEach(l=>{ const k=key(l); (m[k]=m[k]||[]).push(l); }); return Object.entries(m); };
+  const groups=by(l=>l.group).map(([g,a])=>({g,n:a.length,total:sum(a,l=>l.amount),jobs:sum(a,toJobs),biz:sum(a,l=>l.business)})).sort((a,b)=>b.total-a.total);
+  const jobs={}; ls.forEach(l=>l.jobs.forEach(j=>{ jobs[j.clientId]=r2((jobs[j.clientId]||0)+j.amount); }));
+  const months=by(l=>l.date.slice(0,7)).map(([m,a])=>({m,total:sum(a,l=>l.amount),jobs:sum(a,toJobs),biz:sum(a,l=>l.business)})).sort((a,b)=>b.m.localeCompare(a.m));
+  const tot=sum(ls,l=>l.amount), totJ=sum(ls,toJobs), totB=sum(ls,l=>l.business);
+  const mName=m=>new Date(m+"-01T12:00").toLocaleDateString("en-GB",{month:"long",year:"numeric"});
+  const forTxt=l=>l.use==="job"?(S.clients[l.jobs[0]?.clientId]?.name||"Client"):l.use==="split"?"Jobs + business":"Business";
+  app.innerHTML=`
+  <div class="top">${backBtn("Money")}<button class="btn small" id="sp-x">Download spreadsheet</button></div>
+  <h1 style="margin-bottom:4px">Spending</h1>
+  <p class="sub" style="margin:0 0 12px">What we spend money on, from the items on every receipt.</p>
+  <div class="pills">${[["month","This month"],["year","This year"],["all","All time"]].map(([k,l])=>`<button class="pill" data-per="${k}" aria-pressed="${per===k}">${l}</button>`).join("")}</div>
+  <div class="grid3" style="margin:12px 0">
+    <div class="stat"><span class="label">Spent</span><b>${money(tot)}</b><span class="sub">${ls.length} item${ls.length===1?"":"s"}</span></div>
+    <div class="stat"><span class="label">Charged to jobs</span><b>${money(totJ)}</b></div>
+    <div class="stat"><span class="label">Carried by the business</span><b>${money(totB)}</b></div>
+  </div>
+  <div class="sect"><h2>By group</h2></div>
+  <div class="tbl"><table><thead><tr><th>Group</th><th class="r">Items</th><th class="r">To jobs</th><th class="r">Business</th><th class="r">Total</th></tr></thead>
+    <tbody>${groups.map(x=>`<tr><td>${esc(x.g)}</td><td class="r">${x.n}</td><td class="r">${money(x.jobs)}</td><td class="r">${money(x.biz)}</td><td class="r"><b>${money(x.total)}</b></td></tr>`).join("")||`<tr><td colspan="5" class="empty">Nothing yet.</td></tr>`}</tbody></table></div>
+  <div class="sect"><h2>Charged to each job</h2></div>
+  <div class="tbl"><table><thead><tr><th>Client</th><th class="r">Materials charged</th></tr></thead>
+    <tbody>${Object.entries(jobs).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<tr><td>${esc(S.clients[c]?.name||"Client")}</td><td class="r"><b>${money(v)}</b></td></tr>`).join("")||`<tr><td colspan="2" class="empty">Nothing charged to jobs yet.</td></tr>`}</tbody></table></div>
+  <div class="sect"><h2>By month</h2></div>
+  <div class="tbl"><table><thead><tr><th>Month</th><th class="r">To jobs</th><th class="r">Business</th><th class="r">Total</th></tr></thead>
+    <tbody>${months.map(x=>`<tr><td>${mName(x.m)}</td><td class="r">${money(x.jobs)}</td><td class="r">${money(x.biz)}</td><td class="r"><b>${money(x.total)}</b></td></tr>`).join("")||`<tr><td colspan="4" class="empty">Nothing yet.</td></tr>`}</tbody></table></div>
+  <div class="sect"><h2>Every item</h2></div>
+  <div class="tbl"><table><thead><tr><th>Date</th><th>Item</th><th>Group</th><th>For</th><th class="r">Cost</th></tr></thead>
+    <tbody>${ls.map(l=>`<tr data-act="expense" data-v="${l.exp.id}" class="tap"><td>${ukDate(l.date)}</td><td>${esc(l.desc||l.supplier)}<span class="sub" style="display:block">${esc(l.supplier)} · ${esc(l.paidBy)}</span></td><td>${esc(l.group)}</td><td>${esc(forTxt(l))}</td><td class="r">${money(l.amount)}</td></tr>`).join("")||`<tr><td colspan="5" class="empty">Nothing yet.</td></tr>`}</tbody></table></div>`;
+  app.querySelectorAll("[data-per]").forEach(b=>b.onclick=()=>{ ui.spendPer=b.dataset.per; render(); });
+  $("#sp-x").onclick=()=>{
+    const wb=XLSX.utils.book_new(), R='"R"#,##0.00', D="dd/mm/yyyy";
+    const sheet=(rows,money=[],dates=[])=>{ const ws=XLSX.utils.aoa_to_sheet(rows,{cellDates:true}); const rg=XLSX.utils.decode_range(ws["!ref"]);
+      for(let r=1;r<=rg.e.r;r++){ money.forEach(c=>{ const a=XLSX.utils.encode_cell({r,c}); if(ws[a]&&typeof ws[a].v==="number") ws[a].z=R; }); dates.forEach(c=>{ const a=XLSX.utils.encode_cell({r,c}); if(ws[a]&&ws[a].t==="d") ws[a].z=D; }); }
+      ws["!cols"]=rows[0].map((_,c)=>({wch:Math.min(40,Math.max(10,...rows.map(r=>String(r[c]??"").length+2)))})); ws["!autofilter"]={ref:ws["!ref"]}; return ws; };
+    const all=spendLines().sort((a,b)=>a.date.localeCompare(b.date));
+    XLSX.utils.book_append_sheet(wb,sheet([["Date","Supplier","Item","Group","For","Client(s)","Paid by","How paid","Cost","To jobs","Business","Brad's half","Daryl's half"],
+      ...all.map(l=>[new Date(l.date+"T12:00"),l.supplier,l.desc,l.group,l.use==="job"?"Client's job":l.use==="split"?"Shared across jobs":"Business",l.jobs.map(j=>S.clients[j.clientId]?.name||"").join(", "),l.paidBy,l.exp.method||"",l.amount,toJobs(l),l.business,r2(l.business/2),r2(l.business/2)])],[8,9,10,11,12],[0]),"Items");
+    const g2={}; all.forEach(l=>{ const x=g2[l.group]=g2[l.group]||{n:0,t:0,j:0,b:0}; x.n++; x.t+=l.amount; x.j+=toJobs(l); x.b+=l.business; });
+    XLSX.utils.book_append_sheet(wb,sheet([["Group","Items","To jobs","Business","Total"],...Object.entries(g2).sort((a,b)=>b[1].t-a[1].t).map(([g,x])=>[g,x.n,r2(x.j),r2(x.b),r2(x.t)])],[2,3,4]),"By group");
+    const j2={}; all.forEach(l=>l.jobs.forEach(j=>{ const n=S.clients[j.clientId]?.name||"Client"; j2[n]=r2((j2[n]||0)+j.amount); }));
+    XLSX.utils.book_append_sheet(wb,sheet([["Client","Materials charged"],...Object.entries(j2).sort((a,b)=>b[1]-a[1])],[1]),"By job");
+    const m2={}; all.forEach(l=>{ const k=l.date.slice(0,7), x=m2[k]=m2[k]||{t:0,j:0,b:0}; x.t+=l.amount; x.j+=toJobs(l); x.b+=l.business; });
+    XLSX.utils.book_append_sheet(wb,sheet([["Month","To jobs","Business","Total"],...Object.entries(m2).sort().map(([m,x])=>[mName(m),r2(x.j),r2(x.b),r2(x.t)])],[1,2,3]),"By month");
+    const p=partnerSummary();
+    XLSX.utils.book_append_sheet(wb,sheet([["Shared costs",""],["Shared costs to date",p.total],["Each partner's half",p.half],["Paid by Brad",p.paid.Brad],["Paid by Daryl",p.paid.Daryl],["Balancing payments made",r2(p.settles.reduce((t,x)=>t+x.amount,0))],[balanceLine(p.toBrad),""],[],["Date","From","To","Amount","Note"],...p.settles.map(x=>[new Date(x.date+"T12:00"),x.from,x.to,x.amount,x.notes])],[1,3],[0]),"Shared costs");
+    saveFile(`Signature spending ${today}.xlsx`, new Blob([XLSX.write(wb,{bookType:"xlsx",type:"array",cellDates:true})],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+  };
 }
 
 /* ---- receipts: store the file, then let Claude read it ---- */
@@ -3042,7 +3323,7 @@ function renderItemEdit(app){
 }
 
 const SCREENS={setaside:renderSetAside,week:renderWeek,team:renderTeam,worker:renderWorker,workerEdit:renderWorkerEdit,workDay:renderWorkDay,workerPay:renderWorkerPay,items:renderItems,itemEdit:renderItemEdit,home:renderHome,clients:renderClients,client:renderClient,clientEdit:renderClientEdit,quotes:a=>docList(a,"quote"),invoices:a=>docList(a,"invoice"),
-  doc:renderDoc,preview:renderPreview,more:renderMore,income:renderIncome,quarter:renderQuarter,expenses:renderExpenses,expense:renderExpense,settings:renderSettings,backup:renderBackup};
+  doc:renderDoc,preview:renderPreview,more:renderMore,income:renderIncome,quarter:renderQuarter,expenses:renderExpenses,expense:renderExpense,shared:renderShared,spending:renderSpending,settings:renderSettings,backup:renderBackup};
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{ ui.q=""; setTab(b.dataset.tab); });
 // one switch for the whole app: light pages or dark pages (the ribbon header always stays dark); each device remembers it
 $("#gearBtn").onclick=()=>{ if(screen==="settings") return; go("settings"); };
