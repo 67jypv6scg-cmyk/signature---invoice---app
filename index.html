@@ -1190,8 +1190,8 @@ addEventListener("online",async()=>{ netOffline=false; netBadge(); await flushOu
 addEventListener("offline",()=>{ netOffline=true; netBadge(); });
 
 /* ---- updates: tell whoever is using the app when a newer version has been put live ---- */
-const APP_VERSION="2026-12-08.6";
-const APP_NOTE="Car use: log trips per job and pay Daryl back per km; travel and job costs on quotes and invoices";
+const APP_VERSION="2026-12-13.1";
+const APP_NOTE="Payments on a draft invoice now count: saving a payment marks the invoice as issued so it shows in your income";
 let updShown=false;
 async function checkForUpdate(){
   if(updShown||!navigator.onLine) return;
@@ -1861,6 +1861,8 @@ async function saveDoc(leave,quiet){
   const blank=(d.payments||[]).filter(p=>!(+p.amount));
   if(blank.length&&!quiet){ toast(blank.length>1?"Some payment lines have no amount. Type the amount, or tap ✕ to remove them.":"A payment line has no amount. Type the amount, or tap ✕ to remove it."); const a=$(`#p-amt-${d.payments.indexOf(blank[0])}`); if(a){ a.focus(); a.scrollIntoView({block:"center"}); } return false; }
   d.number=(d.number||"").trim()||nextNumber(d.type);
+  // money received means the invoice is real: a draft with a payment counts as issued, so the payment shows in income
+  if(d.type==="invoice"&&d.status==="draft"&&(d.payments||[]).some(p=>+p.amount>0)) d.status="sent";
   d.items=d.items.filter((it,i)=>i===0||it.desc||it.rate);
   d.items.forEach(it=>{ if(it.discount!==undefined&&!(+it.discount>0)){ delete it.discount; delete it.discountNote; } });
   d.payments=(d.payments||[]).filter(p=>+p.amount).map(p=>({...p,amount:r2(p.amount)}));
